@@ -492,14 +492,29 @@ until one provider works end to end.
 Create a provider interface so yfinance or another competition-approved
 source can be replaced without changing analytics.
 
-Normalize fields to: - timestamp - open - high - low - close -
-adjusted_close, if available - volume - ticker - currency - source -
-retrieval timestamp - interval
+Normalize fields to: 
+- timestamp 
+- open 
+- high 
+- low 
+- close 
+- adjusted_close, 
+if available 
+    - volume 
+    - ticker 
+    - currency 
+    - source 
+    - retrieval timestamp 
+    - interval
 
-Quality checks: - Empty result. - Duplicate timestamps. - Missing or
-non-positive prices. - Invalid OHLC relationships. - Large gaps or stale
-last observation. - Unexpected currency or ticker mapping. -
-Insufficient observations for a metric.
+Quality checks: 
+- Empty result. 
+- Duplicate timestamps. 
+- Missing or non-positive prices. 
+- Invalid OHLC relationships. 
+- Large gaps or stale last observation. 
+- Unexpected currency or ticker mapping. 
+- Insufficient observations for a metric.
 
 Never label delayed or historical data as live. Show retrieval time and
 market-data timestamp separately.
@@ -522,10 +537,15 @@ market-data timestamp separately.
 
 ## 13. Reliability and observability
 
-Every research run should have: - `run_id` - stage status and
-timestamps - provider/model details - source metadata - warnings and
-errors - agent execution records - deterministic input snapshots - final
-report version
+Every research run should have: 
+- `run_id` 
+- stage status and timestamps 
+- provider/model details 
+- source metadata 
+- warnings and errors 
+- agent execution records 
+- deterministic input snapshots 
+- final report version
 
 For a demo, a simple persisted stage log is sufficient. Add distributed
 tracing and complex monitoring only if scale requires it.
@@ -573,12 +593,15 @@ flowchart LR
     F --> L[LLM provider]
 ```
 
-Deployment checklist: - Frontend environment variable points to backend
-API URL. - Backend secrets configured in host settings. - CORS permits
-only the deployed frontend origin. - Database persistence and migrations
-verified. - Health endpoint works after cold start. - Demo data and
-source timestamps are visible. - Free-tier quotas and sleep behavior are
-documented. - No secret or personal data appears in screenshots or logs.
+Deployment checklist: 
+- Frontend environment variable points to backend API URL. 
+- Backend secrets configured in host settings. 
+- CORS permits only the deployed frontend origin. 
+- Database persistence and migrations verified. 
+- Health endpoint works after cold start. 
+- Demo data and source timestamps are visible. 
+- Free-tier quotas and sleep behavior are documented. 
+- No secret or personal data appears in screenshots or logs.
 
 ## 16. Implementation sequence
 

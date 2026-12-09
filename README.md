@@ -31,14 +31,14 @@ report.
 
   Agent                    Responsibility
   ------------------------ -------------------------------------------------
-  Equity Research          Company fundamentals and corporate developments
-  Macro Strategy           Macro and sector transmission channels
-  Bull Researcher          Evidence-backed positive thesis
-  Bear Researcher          Counter-thesis and downside pathways
-  Quant Analyst            Deterministic price and risk metrics
-  Verification Agent       Claim/evidence checks and manipulation flags
-  Risk Analyst             Exposure, concentration, and scenario risk
-  Chief Research Officer   Balanced synthesis and final report
+  - Equity Research         : Company fundamentals and corporate developments
+  - Macro Strategy          : Macro and sector transmission channels
+  - Bull Researcher         : Evidence-backed positive thesis
+  - Bear Researcher         : Counter-thesis and downside pathways
+  - Quant Analyst           : Deterministic price and risk metrics
+  - Verification Agent      : Claim/evidence checks and manipulation flags
+  - Risk Analyst            : Exposure, concentration, and scenario risk
+  - Chief Research Officer  : Balanced synthesis and final report
 
 The agents are coordinated by a Python orchestrator. Financial
 calculations are performed by deterministic Python code, not by an LLM.
@@ -240,35 +240,7 @@ NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
 Use only variables required by the selected provider. Do not expose
 server-side API keys through `NEXT_PUBLIC_` variables.
 
-## 9. First implementation milestones
-
-Implement in small, verifiable increments:
-
-1.  **Foundation:** repository, Next.js app, FastAPI app, `/health`,
-    CORS, environment configuration.
-2.  **Market data:** ticker lookup, OHLCV retrieval, normalized
-    response, freshness and quality checks.
-3.  **Quant engine:** returns, moving averages, RSI, MACD, volatility,
-    drawdown, benchmark correlation/beta.
-4.  **LLM adapter:** one provider, structured output validation, timeout
-    and error handling.
-5.  **Research agents:** Equity Research, Macro Strategy, Bull
-    Researcher, Bear Researcher.
-6.  **Evidence and verification:** evidence ledger, claim IDs,
-    support/contradiction verdicts, prompt-injection safeguards.
-7.  **CRO report:** synthesis, disagreement, limitations, source links,
-    and run metadata.
-8.  **Risk:** deterministic risk calculations and paper portfolio.
-9.  **Frontend:** dashboard, research report, evidence explorer, Market
-    Shock workbench.
-10. **Integration and deployment:** full run, rerun diff, tests,
-    documentation, screenshots, and demo.
-
-See [`docs/agent_specs.md`](docs/agent_specs.md) and
-[`docs/architecture.md`](docs/architecture.md) for detailed contracts
-and implementation guidance.
-
-## 10. Research workflow
+## 9. Research workflow
 
 ``` text
 User selects company
@@ -297,7 +269,7 @@ Traceable research report
 Each run should preserve its inputs, source timestamps, agent outputs,
 verification verdicts, warnings, and final report.
 
-## 11. Market Shock workflow
+## 10. Market Shock workflow
 
 The user can add a new feed item with text and source details, then
 rerun the analysis.
@@ -315,56 +287,144 @@ The implementation must test at least:
 The UI should compare the baseline report with the rerun and explain the
 source of each material change.
 
-## 12. API outline
 
-Initial API routes:
+## 11. API Outline
 
-  Method   Endpoint                                 Description
-  -------- ---------------------------------------- -----------------------------
-  GET      `/health`                                API health
-  POST     `/api/research-runs`                     Start research
-  GET      `/api/research-runs/{run_id}`            Run status
-  GET      `/api/research-runs/{run_id}/report`     Final report
-  GET      `/api/research-runs/{run_id}/evidence`   Evidence records
-  POST     `/api/market-shocks`                     Add Market Shock item
-  POST     `/api/market-shocks/{shock_id}/rerun`    Rerun with shock
-  GET      `/api/market-shocks/{shock_id}`          Shock result and comparison
+The initial API routes are outlined below:
 
-The API may evolve as implementation proceeds. Keep request and response
-models typed and documented.
+| Method | Endpoint | Description |
+|:---:|---|---|
+| `GET` | `/health` | Check API health and availability. |
+| `POST` | `/api/research-runs` | Initiate a new research run. |
+| `GET` | `/api/research-runs/{run_id}` | Retrieve the status of a research run. |
+| `GET` | `/api/research-runs/{run_id}/report` | Retrieve the final research report. |
+| `GET` | `/api/research-runs/{run_id}/evidence` | Retrieve evidence records associated with a research run. |
+| `POST` | `/api/market-shocks` | Create and register a new Market Shock scenario. |
+| `POST` | `/api/market-shocks/{shock_id}/rerun` | Rerun research using the specified Market Shock scenario. |
+| `GET` | `/api/market-shocks/{shock_id}` | Retrieve Market Shock results and comparison data. |
 
-## 13. Testing
+### API Development Guidelines
 
-Run backend tests from `backend/`:
+- Treat these endpoints as the initial API contract; routes may evolve as implementation progresses.
+- Use strongly typed request and response models.
+- Document all endpoints, parameters, request bodies, and response structures.
+- Follow consistent HTTP status codes and error-response conventions.
+- Maintain backward compatibility wherever practical.
 
-``` bash
+---
+
+## 12. Testing
+
+Run the backend test suite from the `backend/` directory:
+
+```bash
 pytest
 ```
 
-At minimum, test: - Financial formulas and insufficient-data edge
-cases. - Market-data normalization and quality warnings. - Agent output
-schema validation. - Evidence/claim linking and verification verdicts. -
-Prompt-injection handling. - Risk calculations. - API endpoints and
-persistence. - Full orchestration with mocked market-data and LLM
-providers. - All three Market Shock scenarios.
+### Minimum Testing Requirements
 
-Do not make the automated test suite depend on live market-data or LLM
-provider availability.
+The automated test suite must cover the following areas:
 
-## 14. Deployment notes
+1. **Financial Calculations**
+   - Validate financial formulas and calculations.
+   - Test insufficient-data scenarios and edge cases.
+   - Verify handling of missing, invalid, or incomplete financial inputs.
 
-A low-cost demo can use a static/serverless frontend host and a
-free-tier Python API host. Verify current pricing, sleep behavior,
-storage persistence, execution limits, and terms before deployment.
+2. **Market Data Processing**
+   - Test market-data normalization.
+   - Validate data-quality checks and warning generation.
+   - Handle missing, stale, and inconsistent market data.
 
-Before sharing the demo: - Configure backend secrets in the host
-dashboard. - Set frontend API URL to the deployed backend. - Restrict
-backend CORS to the deployed frontend. - Verify database persistence. -
-Test a complete research run after a cold start. - Display data
-freshness and limitations. - Confirm no credentials are exposed in
-browser bundles, Git history, or screenshots.
+3. **Agent Output Validation**
+   - Validate agent outputs against predefined schemas.
+   - Test malformed, incomplete, and unexpected responses.
 
-## 15. Responsible use and limitations
+4. **Evidence and Claim Verification**
+   - Test evidence-to-claim linking.
+   - Verify claim verification logic and verdict generation.
+   - Handle unsupported or insufficiently supported claims.
+
+5. **Security and Prompt-Injection Protection**
+   - Test prompt-injection detection and handling.
+   - Ensure untrusted external content cannot override system instructions.
+
+6. **Risk Calculations**
+   - Validate risk-related formulas and calculations.
+   - Test boundary conditions and exceptional scenarios.
+
+7. **API and Persistence**
+   - Test all API endpoints.
+   - Verify database operations and persistence.
+   - Validate request handling, response structures, and error scenarios.
+
+8. **End-to-End Orchestration**
+   - Test the complete research workflow.
+   - Mock market-data providers and LLM providers.
+   - Verify interactions between agents, services, and orchestration components.
+
+9. **Market Shock Scenarios**
+   - Test all three predefined Market Shock scenarios.
+   - Validate scenario execution and result generation.
+   - Verify comparisons between baseline and shock scenarios.
+
+### Testing Guidelines
+
+- Do not make automated tests dependent on live market-data providers or LLM availability.
+- Use mocks and fixtures for external dependencies.
+- Ensure tests are deterministic and reproducible.
+- Run the complete test suite before merging changes or preparing a deployment.
+
+---
+
+## 13. Deployment Notes
+
+A low-cost demo deployment can use:
+
+- **Frontend:** A static or serverless frontend hosting platform.
+- **Backend:** A free-tier Python API hosting platform.
+- **Database:** A suitable persistent database solution.
+
+> **Important:** Before selecting hosting providers, verify their current pricing, free-tier limitations, sleep behavior, storage persistence, execution limits, and terms of service.
+
+### Pre-Deployment Checklist
+
+Before sharing the demo publicly, verify the following:
+
+#### 1. Environment Configuration
+- [ ] Configure all backend secrets and environment variables through the hosting provider's dashboard.
+- [ ] Ensure API keys and credentials are not hardcoded in the source code.
+- [ ] Verify that production environment variables are correctly configured.
+
+#### 2. Frontend and Backend Integration
+- [ ] Set the frontend API URL to point to the deployed backend.
+- [ ] Verify frontend-backend communication.
+- [ ] Restrict backend CORS settings to the deployed frontend's origin.
+
+#### 3. Database and Persistence
+- [ ] Verify database connectivity.
+- [ ] Confirm that database persistence works correctly.
+- [ ] Ensure application data is not lost after backend restarts or redeployments.
+
+#### 4. End-to-End Verification
+- [ ] Test a complete research run after a backend cold start.
+- [ ] Verify the complete workflow, including research execution, evidence collection, and report generation.
+- [ ] Test Market Shock execution and comparison functionality.
+- [ ] Check API error handling and application stability.
+
+#### 5. Transparency and Data Quality
+- [ ] Display market-data freshness information.
+- [ ] Clearly communicate data limitations and assumptions.
+- [ ] Ensure users can distinguish verified evidence from AI-generated analysis.
+
+#### 6. Security Verification
+- [ ] Confirm that no API credentials or secrets are exposed in browser bundles.
+- [ ] Check Git history for accidentally committed credentials.
+- [ ] Ensure screenshots and demo recordings do not expose sensitive information.
+- [ ] Verify that production API access follows the intended security restrictions.
+
+**Deployment is considered ready only after the complete research workflow has been successfully tested in the production environment.**
+
+## 14. Responsible use and limitations
 
 -   Research outputs can be wrong or incomplete.
 -   Market data can be delayed, adjusted, missing, or incorrectly
@@ -380,7 +440,7 @@ browser bundles, Git history, or screenshots.
 -   The project does not provide personalized financial advice or
     execute trades.
 
-## 16. Contribution and coding-agent workflow
+## 15. Contribution and coding-agent workflow
 
 For each implementation task:
 
@@ -396,7 +456,7 @@ For each implementation task:
 8.  Do not hardcode secrets, fabricate data, or silently weaken
     verification.
 
-## 17. License and data attribution
+## 16. License and data attribution
 
 Add a project license before public distribution. Attribute datasets,
 APIs, libraries, and source material according to their applicable
