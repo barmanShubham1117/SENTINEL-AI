@@ -62,8 +62,8 @@ calculations are performed by deterministic Python code, not by an LLM.
 -   **Frontend:** Next.js App Router, TypeScript, Tailwind CSS, Recharts
 -   **Backend:** Python, FastAPI, Pydantic
 -   **Analytics:** Pandas, NumPy
--   **Market data:** Adapter for a competition-approved source; yfinance
-    may be used for the initial prototype if permitted
+-   **Market data:** Pluggable provider interface with a yfinance adapter
+    for NSE (`.NS`) symbols
 -   **LLM:** Configurable provider adapter
 -   **Persistence:** SQLite for local development; PostgreSQL where
     persistent hosted storage is required
@@ -255,6 +255,8 @@ The initial API routes are outlined below:
 | Method | Endpoint | Description |
 |:---:|---|---|
 | `GET` | `/health` | Check API health and availability. |
+| `GET` | `/api/market/quote/{ticker}` | Retrieve company details and the latest available close (not a live quote). |
+| `GET` | `/api/market/history/{ticker}` | Retrieve normalized OHLCV history; accepts `period` and `interval` query parameters. |
 | `POST` | `/api/research-runs` | Initiate a new research run. |
 | `GET` | `/api/research-runs/{run_id}` | Retrieve the status of a research run. |
 | `GET` | `/api/research-runs/{run_id}/report` | Retrieve the final research report. |
@@ -262,6 +264,13 @@ The initial API routes are outlined below:
 | `POST` | `/api/market-shocks` | Create and register a new Market Shock scenario. |
 | `POST` | `/api/market-shocks/{shock_id}/rerun` | Rerun research using the specified Market Shock scenario. |
 | `GET` | `/api/market-shocks/{shock_id}` | Retrieve Market Shock results and comparison data. |
+
+Market responses include the provider source, retrieval time, and latest
+market timestamp when available. Partial or missing OHLCV values are
+identified in the `data_quality` object. The initial yfinance adapter
+uses publicly available Yahoo Finance data; availability and timestamps
+depend on the upstream provider, so responses must not be interpreted
+as live prices.
 
 ### API Development Guidelines
 

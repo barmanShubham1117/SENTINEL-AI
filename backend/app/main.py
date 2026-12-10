@@ -1,8 +1,12 @@
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+
+from app.api.routes.market import router as market_router
+from app.data.errors import MarketDataError
 
 
 class HealthResponse(BaseModel):
@@ -28,6 +32,19 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(market_router)
+
+
+@app.exception_handler(MarketDataError)
+async def market_data_error_handler(
+    _request: Request,
+    exc: MarketDataError,
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"code": exc.code, "detail": str(exc)},
+    )
 
 
 @app.get("/health", response_model=HealthResponse)
