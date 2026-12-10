@@ -376,6 +376,11 @@ This section defines the purpose, inputs, responsibilities, constraints, outputs
 - Unverified claims must remain unverified.
 - Suspicious content must be quarantined or flagged rather than silently used as fact.
 
+The initial implementation exposes evidence create/read and claim verification
+routes under `/api/evidence`. Evidence and reports persist in a local SQLite
+ledger. Source availability checks are optional and use a non-redirecting HEAD
+request; prompt-injection-like content is flagged before it reaches the verifier.
+
 ---
 
 ### 4.7 Risk Analyst

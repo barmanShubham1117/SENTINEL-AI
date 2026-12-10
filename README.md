@@ -87,7 +87,7 @@ sentinel-ai/
 │   │   ├── data/             # Market-data providers and normalization
 │   │   ├── analytics/        # Deterministic financial calculations
 │   │   ├── agents/           # Agent implementations and prompts
-│   │   ├── verification/     # Evidence and claim verification
+│   │   ├── evidence/         # Evidence ledger, URL checks, claim verification
 │   │   ├── risk/             # Portfolio and scenario calculations
 │   │   ├── orchestrator/     # Research pipeline
 │   │   └── services/         # Shared application services
@@ -107,8 +107,9 @@ sentinel-ai/
 - Python 3.10 or newer
 - Git
 
-The initial health-check app does not require any API keys. Provider
-credentials, if added later, must remain on the backend and out of Git.
+The health check and evidence ingestion do not require API keys. Claim
+verification uses the configured backend LLM provider; credentials must
+remain on the backend and out of Git.
 
 ## 7. Local setup
 
@@ -199,6 +200,8 @@ those local files are ignored by Git. The backend reads
 `NEXT_PUBLIC_API_BASE_URL` to locate the API; only public configuration
 belongs in `NEXT_PUBLIC_` variables. Never put API keys or other secrets
 in frontend environment variables.
+`EVIDENCE_LEDGER_PATH` selects the local SQLite ledger file; its default
+is `backend/instance/evidence-ledger.db`, which is ignored by Git.
 
 To enable an LLM agent, set `LLM_MODEL` and `LLM_API_KEY` in
 `backend/.env`. Use `LLM_PROVIDER=openai` for OpenAI, or
@@ -264,6 +267,11 @@ The initial API routes are outlined below:
 | `GET` | `/health` | Check API health and availability. |
 | `GET` | `/api/market/quote/{ticker}` | Retrieve company details and the latest available close (not a live quote). |
 | `GET` | `/api/market/history/{ticker}` | Retrieve normalized OHLCV history; accepts `period` and `interval` query parameters. |
+| `POST` | `/api/evidence` | Store a source record; IDs are generated if omitted. |
+| `GET` | `/api/evidence` | List stored evidence with `limit` and `offset`. |
+| `GET` | `/api/evidence/{evidence_id}` | Retrieve one evidence record. |
+| `POST` | `/api/evidence/verify` | Verify claims against cited and optionally additional ledger evidence. |
+| `GET` | `/api/evidence/reports/{report_id}` | Retrieve a persisted verification report. |
 | `POST` | `/api/research-runs` | Initiate a new research run. |
 | `GET` | `/api/research-runs/{run_id}` | Retrieve the status of a research run. |
 | `GET` | `/api/research-runs/{run_id}/report` | Retrieve the final research report. |
@@ -278,6 +286,12 @@ identified in the `data_quality` object. The initial yfinance adapter
 uses publicly available Yahoo Finance data; availability and timestamps
 depend on the upstream provider, so responses must not be interpreted
 as live prices.
+
+Evidence availability checks are opt-in with
+`POST /api/evidence?check_source_availability=true`. They issue a bounded
+HEAD request only, reject non-public hosts, and do not follow redirects or
+download source content. Verification requires a configured LLM provider;
+reports and source metadata are stored in the local SQLite ledger.
 
 ### API Development Guidelines
 

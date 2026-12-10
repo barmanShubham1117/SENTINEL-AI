@@ -1,7 +1,8 @@
-from datetime import datetime
 from typing import Literal
 
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from app.evidence.models import Evidence
 
 ResearchStatementKind = Literal[
     "fact",
@@ -11,19 +12,7 @@ ResearchStatementKind = Literal[
     "unknown",
 ]
 
-
-class ResearchEvidence(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    evidence_id: str = Field(min_length=1)
-    source_name: str = Field(min_length=1)
-    source_type: str = Field(min_length=1)
-    source_url: AnyHttpUrl | None = None
-    published_at: datetime | None = None
-    retrieved_at: datetime | None = None
-    title: str | None = None
-    content: str = Field(min_length=1)
-    verification_status: Literal["pending", "verified", "flagged"] = "pending"
+ResearchEvidence = Evidence
 
 
 class PriorResearch(BaseModel):
@@ -41,7 +30,7 @@ class ResearchAgentInput(BaseModel):
     ticker: str | None = None
     sector: str | None = None
     task: str = Field(min_length=1)
-    evidence: list[ResearchEvidence] = Field(default_factory=list)
+    evidence: list[Evidence] = Field(default_factory=list)
     prior_research: list[PriorResearch] = Field(default_factory=list)
 
     @model_validator(mode="after")

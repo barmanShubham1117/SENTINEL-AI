@@ -513,6 +513,21 @@ unknown. Agents only analyze supplied content; they do not fetch sources.
 Evidence content and prior research are treated as untrusted data, not
 instructions.
 
+### Evidence ledger and verification
+
+Evidence records and verification reports are stored in the local SQLite
+ledger at `EVIDENCE_LEDGER_PATH`. Evidence IDs are unique, generated when
+omitted, and citations are checked against ledger records before
+verification. Reports retain claim verdicts, supporting and contradicting
+IDs, explanations, confidence, source reliability, and source availability.
+
+The Verification Agent uses the structured LLM provider, but its output is
+validated against the submitted claim IDs and ledger evidence IDs before
+storage. Prompt-injection-like passages are flagged deterministically and
+never executed; flagged evidence cannot be treated as ordinary support.
+Optional source checks use bounded HEAD requests to public hosts only, with
+redirects disabled and response bodies unread.
+
 ## 12. Market data and data quality
 
 Create a provider interface so yfinance or another competition-approved
