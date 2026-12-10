@@ -10,6 +10,8 @@ _TICKER_PATTERN = re.compile(r"^[A-Z0-9&.-]+$")
 
 def normalize_ticker(ticker: str) -> str:
     requested = ticker.strip().upper()
+    if requested == "^NSEI":
+        return requested
     if requested.endswith(".BO"):
         raise InvalidTickerError("Only NSE tickers are supported; use the .NS suffix.")
 

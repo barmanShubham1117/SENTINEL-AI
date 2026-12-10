@@ -103,6 +103,15 @@ def test_history_normalizes_numbers_and_flags_missing_values() -> None:
     assert history.market_timestamp == history.bars[-1].timestamp
 
 
+def test_history_accepts_nifty_50_benchmark_symbol() -> None:
+    provider = FakeProvider(records=[valid_record("2026-12-09")])
+
+    history = MarketDataService(provider).get_history("^NSEI")
+
+    assert history.symbol == "^NSEI"
+    assert provider.calls == [("^NSEI", "1y", "1d")]
+
+
 def test_invalid_ticker_is_rejected_before_provider_call() -> None:
     provider = FakeProvider(records=[valid_record("2026-12-09")])
 

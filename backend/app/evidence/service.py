@@ -87,7 +87,13 @@ class EvidenceVerificationService:
         self._ledger_service = ledger_service
         self._verification_agent = verification_agent
 
-    async def verify(self, request: VerificationRequest) -> VerificationReport:
+    async def verify(
+        self,
+        request: VerificationRequest,
+        *,
+        additional_warnings: list[str] | None = None,
+        additional_suspicious_evidence_ids: list[str] | None = None,
+    ) -> VerificationReport:
         evidence_ids = list(
             dict.fromkeys(
                 [
@@ -142,6 +148,18 @@ class EvidenceVerificationService:
             evidence_by_id,
             result.output,
         )
+        report_data = report.model_dump(mode="python")
+        report_data["model_metadata"] = result.metadata
+        report_data["warnings"] = list(
+            dict.fromkeys(
+                report.warnings + (additional_warnings or [])
+            )
+        )
+        report_data["suspicious_evidence_ids"] = sorted(
+            set(report.suspicious_evidence_ids)
+            | set(additional_suspicious_evidence_ids or [])
+        )
+        report = VerificationReport.model_validate(report_data)
         saved_report = self._ledger_service.save_report(report)
         logger.info(
             "Completed evidence verification report_id=%s model=%s latency_ms=%s",

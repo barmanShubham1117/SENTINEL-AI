@@ -8,6 +8,11 @@ from pydantic import BaseModel
 from app.api.routes.evidence import router as evidence_router
 from app.api.routes.market import router as market_router
 from app.api.routes.portfolio import router as portfolio_router
+from app.api.routes.research import (
+    feed_router,
+    market_shock_router,
+    research_router,
+)
 from app.data.errors import MarketDataError
 from app.evidence.errors import EvidenceError
 from app.llm.errors import (
@@ -22,6 +27,7 @@ from app.risk.errors import (
     RiskAnalysisInputError,
     RiskLimitViolationError,
 )
+from app.orchestrator.errors import OrchestrationError
 
 
 class HealthResponse(BaseModel):
@@ -51,6 +57,9 @@ app.add_middleware(
 app.include_router(market_router)
 app.include_router(evidence_router)
 app.include_router(portfolio_router)
+app.include_router(research_router)
+app.include_router(feed_router)
+app.include_router(market_shock_router)
 
 
 @app.exception_handler(MarketDataError)
@@ -151,6 +160,17 @@ async def risk_input_error_handler(
     return JSONResponse(
         status_code=422,
         content={"code": "invalid_risk_input", "detail": str(exc)},
+    )
+
+
+@app.exception_handler(OrchestrationError)
+async def orchestration_error_handler(
+    _request: Request,
+    exc: OrchestrationError,
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"code": exc.code, "detail": str(exc)},
     )
 
 

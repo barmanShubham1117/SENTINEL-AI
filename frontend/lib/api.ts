@@ -1,8 +1,11 @@
 import type {
   Evidence,
   EvidenceSubmission,
+  FeedItem,
+  FeedItemSubmission,
   HealthResponse,
   HistoryResponse,
+  MarketShockDetails,
   PortfolioCreateRequest,
   PortfolioHistoryUpdateRequest,
   PortfolioRiskReport,
@@ -11,6 +14,9 @@ import type {
   PositionUpsertRequest,
   QuoteResponse,
   RiskAnalysisRequest,
+  ResearchReportResponse,
+  ResearchRunRequest,
+  ResearchRunSummary,
   VerificationReport,
   VerificationRequest,
 } from "@/lib/types";
@@ -127,6 +133,82 @@ export function verifyClaims(
     method: "POST",
     body: JSON.stringify(verification),
   });
+}
+
+export function listFeedItems(limit = 50, offset = 0): Promise<FeedItem[]> {
+  const query = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  });
+  return request<FeedItem[]>(`/api/feed?${query.toString()}`);
+}
+
+export function submitFeedItem(item: FeedItemSubmission): Promise<FeedItem> {
+  return request<FeedItem>("/api/feed", {
+    method: "POST",
+    body: JSON.stringify(item),
+  });
+}
+
+export function listResearchRuns(
+  limit = 20,
+  ticker?: string,
+): Promise<ResearchRunSummary[]> {
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (ticker) {
+    query.set("ticker", ticker);
+  }
+  return request<ResearchRunSummary[]>(`/api/research-runs?${query.toString()}`);
+}
+
+export function startResearchRun(
+  run: ResearchRunRequest,
+): Promise<ResearchRunSummary> {
+  return request<ResearchRunSummary>("/api/research-runs", {
+    method: "POST",
+    body: JSON.stringify(run),
+  });
+}
+
+export function getResearchRun(
+  executionId: string,
+): Promise<ResearchRunSummary> {
+  return request<ResearchRunSummary>(
+    `/api/research-runs/${encodeURIComponent(executionId)}`,
+  );
+}
+
+export function getResearchReport(
+  executionId: string,
+): Promise<ResearchReportResponse> {
+  return request<ResearchReportResponse>(
+    `/api/research-runs/${encodeURIComponent(executionId)}/report`,
+  );
+}
+
+export function getResearchEvidence(executionId: string): Promise<Evidence[]> {
+  return request<Evidence[]>(
+    `/api/research-runs/${encodeURIComponent(executionId)}/evidence`,
+  );
+}
+
+export function rerunAfterMarketShock(
+  feedItemId: string,
+  baselineRunId: string,
+): Promise<ResearchRunSummary> {
+  return request<ResearchRunSummary>(
+    `/api/market-shocks/${encodeURIComponent(feedItemId)}/rerun`,
+    {
+      method: "POST",
+      body: JSON.stringify({ baseline_run_id: baselineRunId }),
+    },
+  );
+}
+
+export function getMarketShock(feedItemId: string): Promise<MarketShockDetails> {
+  return request<MarketShockDetails>(
+    `/api/market-shocks/${encodeURIComponent(feedItemId)}`,
+  );
 }
 
 export function getPortfolio(

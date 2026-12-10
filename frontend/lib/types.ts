@@ -143,6 +143,312 @@ export type VerificationReport = {
   }[];
   suspicious_evidence_ids: string[];
   warnings: string[];
+  model_metadata: LLMMetadata | null;
+};
+
+export type LLMMetadata = {
+  provider: string;
+  model: string;
+  latency_ms: number;
+  token_usage: {
+    input_tokens: number | null;
+    output_tokens: number | null;
+    total_tokens: number | null;
+  } | null;
+};
+
+export type SeriesPoint = {
+  timestamp: string;
+  value: number;
+};
+
+export type SeriesMetric = {
+  values: SeriesPoint[] | null;
+  reason: string | null;
+};
+
+export type ScalarMetric = {
+  value: number | null;
+  reason: string | null;
+};
+
+export type MacdMetric = {
+  values: {
+    timestamp: string;
+    macd: number;
+    signal: number;
+    histogram: number;
+  }[] | null;
+  reason: string | null;
+};
+
+export type QuantAnalysis = {
+  symbol: string;
+  benchmark_symbol: string | null;
+  calculation_period: {
+    start: string;
+    end: string;
+    observations: number;
+    benchmark_observations: number;
+  };
+  annualization_assumptions: {
+    trading_days_per_year: number;
+    risk_free_rate: number;
+  };
+  indicator_assumptions: {
+    return_method: string;
+    moving_average_windows: [number, number];
+    rsi_period: number;
+    macd_fast_period: number;
+    macd_slow_period: number;
+    macd_signal_period: number;
+  };
+  daily_returns: SeriesMetric;
+  cumulative_returns: SeriesMetric;
+  moving_average_20: SeriesMetric;
+  moving_average_50: SeriesMetric;
+  rsi: SeriesMetric;
+  macd: MacdMetric;
+  annualized_volatility: ScalarMetric;
+  maximum_drawdown: ScalarMetric;
+  beta: ScalarMetric;
+  correlation: ScalarMetric;
+  sharpe_ratio: ScalarMetric;
+  warnings: string[];
+};
+
+export type ResearchStatementKind =
+  | "fact"
+  | "interpretation"
+  | "assumption"
+  | "hypothesis"
+  | "unknown";
+
+export type ResearchStatement = {
+  kind: ResearchStatementKind;
+  text: string;
+  evidence_ids: string[];
+};
+
+export type ResearchOutputBase = {
+  summary: ResearchStatement;
+  unknowns: string[];
+  warnings: string[];
+};
+
+export type EquityResearchOutput = ResearchOutputBase & {
+  fundamentals: ResearchStatement[];
+  revenue_profit_trends: ResearchStatement[];
+  financial_ratios: ResearchStatement[];
+  public_filings: ResearchStatement[];
+  company_news: ResearchStatement[];
+};
+
+export type MacroStrategyOutput = ResearchOutputBase & {
+  rbi_monetary_policy: ResearchStatement[];
+  inflation: ResearchStatement[];
+  interest_rates: ResearchStatement[];
+  economic_developments: ResearchStatement[];
+  sector_implications: ResearchStatement[];
+};
+
+export type BullResearchOutput = ResearchOutputBase & {
+  supporting_arguments: ResearchStatement[];
+  catalysts: ResearchStatement[];
+  assumptions: ResearchStatement[];
+  invalidation_signals: ResearchStatement[];
+};
+
+export type BearResearchOutput = ResearchOutputBase & {
+  financial_weaknesses: ResearchStatement[];
+  competitive_threats: ResearchStatement[];
+  valuation_concerns: ResearchStatement[];
+  macroeconomic_vulnerabilities: ResearchStatement[];
+  downside_scenarios: ResearchStatement[];
+  counter_evidence: ResearchStatement[];
+};
+
+export type CROStatement = {
+  kind:
+    | "fact"
+    | "interpretation"
+    | "hypothesis"
+    | "qualified_unverified"
+    | "unknown";
+  text: string;
+  evidence_ids: string[];
+  verification_claim_ids: string[];
+  qualification: string;
+};
+
+export type CROForecast = {
+  ticker: string;
+  forecast_horizon: string;
+  expected_direction: "up" | "flat" | "down" | "insufficient_data";
+  probability: number | null;
+  probability_basis: "subjective_uncalibrated_model_estimate";
+  probability_unavailable_reason: string;
+  benchmark: string;
+  expected_outperformance_pct: number | null;
+  outperformance_unavailable_reason: string;
+  confidence_label: "low" | "medium" | "high";
+  uncertainty: string;
+  rationale: CROStatement;
+  supporting_factors: CROStatement[];
+  counterarguments: CROStatement[];
+  invalidation_conditions: CROStatement[];
+};
+
+export type CROReport = {
+  ticker: string;
+  research_stance: "positive" | "balanced" | "cautious" | "insufficient_data";
+  summary: CROStatement;
+  agreement_status: "identified" | "none" | "insufficient_input";
+  agreements: {
+    topic: string;
+    agents: string[];
+    statement: CROStatement;
+  }[];
+  disagreement_status: "identified" | "none" | "insufficient_input";
+  disagreements: {
+    topic: string;
+    bull_position: CROStatement;
+    bear_position: CROStatement;
+    synthesis: CROStatement;
+  }[];
+  strongest_supporting_factors: CROStatement[];
+  strongest_opposing_factors: CROStatement[];
+  qualified_claims: CROStatement[];
+  forecast: CROForecast;
+  unknowns: string[];
+  limitations: string[];
+  risk_disclosures: string[];
+  probability_calibrated: false;
+  returns_guaranteed: false;
+  evidence_references: string[];
+};
+
+export type FeedScenario =
+  | "real_event"
+  | "unverified_allegation"
+  | "prompt_injected_document";
+
+export type FeedItem = {
+  feed_item_id: string;
+  scenario: FeedScenario;
+  ticker: string | null;
+  source_name: string;
+  source_url: string | null;
+  title: string;
+  document_date: string | null;
+  content: string;
+  created_at: string;
+  prompt_injection_flags: string[];
+};
+
+export type FeedItemSubmission = {
+  scenario: FeedScenario;
+  ticker?: string;
+  source_name: string;
+  source_url?: string;
+  title: string;
+  document_date?: string;
+  content: string;
+};
+
+export type AgentName =
+  | "equity_research"
+  | "macro_strategy"
+  | "bull_researcher"
+  | "bear_researcher"
+  | "verification"
+  | "cro";
+
+export type AgentRunState = {
+  status: "not_started" | "running" | "completed" | "failed";
+  metadata: LLMMetadata | null;
+  error_code: string | null;
+};
+
+export type ResearchRunStatus = "queued" | "running" | "completed" | "failed";
+export type ResearchRunStage =
+  | "queued"
+  | "loading_market_data"
+  | "preverifying_sources"
+  | "running_equity_and_macro"
+  | "running_bull_and_bear"
+  | "verifying_claims"
+  | "synthesizing_report"
+  | "completed"
+  | "failed";
+
+export type ResearchRunSummary = {
+  execution_id: string;
+  ticker: string;
+  benchmark_symbol: string;
+  status: ResearchRunStatus;
+  stage: ResearchRunStage;
+  progress_percent: number;
+  agent_states: Record<AgentName, AgentRunState>;
+  created_at: string;
+  updated_at: string;
+  forecast_direction: string | null;
+  forecast_probability: number | null;
+  error_message: string | null;
+};
+
+export type FeedDisposition = {
+  feed_item_id: string;
+  evidence_id: string;
+  scenario: FeedScenario;
+  disposition:
+    | "included_as_unverified_context"
+    | "excluded_unverified_allegation"
+    | "isolated_prompt_injection";
+  explanation: string;
+};
+
+export type ForecastComparison = {
+  previous_run_id: string;
+  previous_direction: string;
+  current_direction: string;
+  previous_probability: number | null;
+  current_probability: number | null;
+  probability_change_percentage_points: number | null;
+  direction_changed: boolean;
+  confidence_changed: boolean;
+  explanation: string[];
+};
+
+export type ResearchRunRequest = {
+  ticker: string;
+  benchmark_symbol?: string;
+  forecast_horizon?: string;
+  history_period?: "6mo" | "1y" | "2y" | "5y";
+  feed_item_ids?: string[];
+  baseline_run_id?: string;
+};
+
+export type ResearchReportResponse = {
+  execution_id: string;
+  ticker: string;
+  created_at: string;
+  market_quote: QuoteResponse;
+  quantitative_analysis: QuantAnalysis;
+  equity_research: EquityResearchOutput;
+  macro_strategy: MacroStrategyOutput;
+  bull_research: BullResearchOutput;
+  bear_research: BearResearchOutput;
+  report: CROReport;
+  verification_report: VerificationReport;
+  previous_forecast: CROForecast | null;
+  forecast_comparison: ForecastComparison | null;
+  evidence_ids: string[];
+};
+
+export type MarketShockDetails = {
+  feed_item: FeedItem;
+  latest_run: ResearchRunSummary | null;
 };
 
 export type RiskMetric = {

@@ -129,6 +129,14 @@
     @apply h-10 rounded-lg border border-white/10 bg-[#080d0f] pr-3 text-sm text-slate-100 outline-none placeholder:text-slate-700 focus:border-emerald-300/50 focus:ring-2 focus:ring-emerald-300/10;
   }
 
+  .field-label {
+    @apply block text-[10px] font-medium text-slate-400;
+  }
+
+  .field-input {
+    @apply block min-h-10 w-full rounded-lg border border-white/10 bg-[#080d0f] px-3 py-2 text-xs text-slate-100 outline-none placeholder:text-slate-700 focus:border-emerald-300/50 focus:ring-2 focus:ring-emerald-300/10;
+  }
+
   .button-primary {
     @apply inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-200 px-4 text-xs font-semibold text-[#07110d] transition-colors hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-50;
   }

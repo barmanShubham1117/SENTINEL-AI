@@ -11,6 +11,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.llm.models import LLMMetadata
+
 SourceReliability = Literal["high", "medium", "low", "unknown"]
 SourceVerificationStatus = Literal["pending", "verified", "flagged"]
 SourceAvailabilityStatus = Literal[
@@ -274,6 +276,7 @@ class VerificationReport(BaseModel):
     claims: list[ClaimVerification] = Field(min_length=1, max_length=100)
     suspicious_evidence_ids: list[str]
     warnings: list[str]
+    model_metadata: LLMMetadata | None = None
 
     @field_validator("created_at")
     @classmethod
