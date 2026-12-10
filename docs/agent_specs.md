@@ -388,40 +388,70 @@ request; prompt-injection-like content is flagged before it reaches the verifier
 **Purpose:** Analyze downside exposure, concentration, volatility, drawdown, and scenario risks. The MVP must support paper portfolios only.
 
 #### Inputs
-- Quantitative snapshot.
-- Company and macroeconomic research.
-- Optional user-defined paper portfolio.
-- Configurable risk thresholds.
+- A paper portfolio with cash balance, position quantities, average costs,
+  user-supplied current-price marks, and optional per-position price history.
+- Optional user-supplied portfolio-value history.
+- Explicit hypothetical stress scenarios with ticker, sector, or default
+  percentage shocks.
+- Configurable limits, defaulting to 10% per stock, 25% per sector, 10%
+  historical drawdown, and 10 positions.
 
 #### Responsibilities
-- Calculate position weights, concentration, portfolio volatility, and drawdown where inputs permit.
+- Calculate position and sector exposure against portfolio value, plus
+  portfolio concentration.
+- Calculate annualized historical volatility and maximum drawdown only
+  when sufficient portfolio-value observations are supplied.
+- Calculate pairwise historical return correlations from aligned
+  observations; never fill missing prices.
+- Calculate proposed whole-share position sizes, rounding down to the
+  requested notional, and reject proposals that breach configured limits.
+- Calculate reproducible scenario P&L from explicit percentage shocks.
 - Identify:
   - Single-stock risks.
   - Sector concentration risks.
   - Correlation risks.
-  - Liquidity risks.
-  - Event-related risks.
   - Data-quality risks.
-- Run transparent stress scenarios with clearly stated assumptions.
-- Explain what could invalidate the investment thesis or cause losses.
 
 #### Must Not
 - Execute trades or connect to brokerage order-placement systems.
-- Present arbitrary thresholds as universal suitability rules.
+- Describe configurable thresholds as universal suitability rules.
 - Infer a user's risk tolerance.
 - Claim that a stress scenario is a forecast.
+- Treat user-supplied prices or portfolio history as live or independently
+  verified market data.
 
 #### Output
-- Risk summary and severity.
-- Exposure and concentration metrics.
-- Scenario assumptions and outcomes.
-- Monitoring signals.
-- Thesis invalidation conditions.
+- A structured `PortfolioRiskReport` with position/sector exposure,
+  concentration, volatility, drawdown, correlation, limit violations,
+  warnings, historical valuation points, and scenario-level P&L.
+- A `PositionSizeProposal` with whole shares, notional, resulting
+  allocations, and remaining paper cash.
+- Persisted paper-only portfolio snapshots and valuation history.
 
 #### Acceptance Criteria
 - Calculations must be deterministic and tested.
 - Scenario assumptions must be visible.
 - Missing inputs must produce explicit limitations.
+- Hard allocation and position-count limits must be enforced before a
+  portfolio update is saved.
+- The default implementation must not connect to a broker or route orders.
+
+The deterministic implementation is `RiskEngine` in
+`backend/app/risk/engine.py`; portfolio models are in
+`backend/app/risk/models.py`. Percentages use a 252-trading-day annualization
+for sample portfolio-return volatility. Drawdown is reported as a positive
+loss magnitude. Concentration uses the Herfindahl-Hirschman Index over
+invested position values. Stress P&L applies each ticker shock first, then
+sector shock, then the scenario default; every held position must receive a
+shock. Missing historical data is reported as unavailable and is never
+fabricated. Prices and valuation histories entered through this module are
+user-supplied paper marks, not live quotes.
+
+Limits can be configured on the backend with
+`RISK_MAX_SINGLE_STOCK_ALLOCATION_PCT`,
+`RISK_MAX_SECTOR_ALLOCATION_PCT`,
+`RISK_MAX_PORTFOLIO_DRAWDOWN_PCT`, and `RISK_MAX_POSITIONS`. These are
+application controls, not personalized suitability guidance.
 
 ---
 

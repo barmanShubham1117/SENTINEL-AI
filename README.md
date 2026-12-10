@@ -56,6 +56,9 @@ calculations are performed by deterministic Python code, not by an LLM.
 7.  Forecasts are estimates, not guarantees. Probabilities are not
     described as calibrated unless calibration has been tested.
 8.  The initial portfolio feature is paper-only.
+9.  Paper portfolio prices and valuation history are user-supplied marks;
+    they are not live or independently verified market data.
+10. No brokerage or exchange orders are submitted or integrated.
 
 ## 4. Technology stack
 
@@ -281,6 +284,12 @@ The initial API routes are outlined below:
 | `GET` | `/api/evidence/{evidence_id}` | Retrieve one evidence record. |
 | `POST` | `/api/evidence/verify` | Verify claims against cited and optionally additional ledger evidence. |
 | `GET` | `/api/evidence/reports/{report_id}` | Retrieve a persisted verification report. |
+| `POST` | `/api/portfolio` | Create a paper-only portfolio from supplied cash, positions, and optional history. |
+| `GET` | `/api/portfolio` | Read a paper portfolio and its deterministic risk report. |
+| `POST` | `/api/portfolio/positions` | Add or update a paper position using a supplied price mark. |
+| `POST` | `/api/portfolio/positions/proposal` | Calculate a proposed whole-share allocation without submitting an order. |
+| `POST` | `/api/portfolio/history` | Record user-supplied portfolio-value observations for drawdown analysis. |
+| `POST` | `/api/portfolio/risk` | Calculate risk metrics and supplied hypothetical stress scenarios. |
 | `POST` | `/api/research-runs` | Initiate a new research run. |
 | `GET` | `/api/research-runs/{run_id}` | Retrieve the status of a research run. |
 | `GET` | `/api/research-runs/{run_id}/report` | Retrieve the final research report. |
@@ -301,6 +310,18 @@ Evidence availability checks are opt-in with
 HEAD request only, reject non-public hosts, and do not follow redirects or
 download source content. Verification requires a configured LLM provider;
 reports and source metadata are stored in the local SQLite ledger.
+
+The paper-portfolio store uses `PAPER_PORTFOLIO_PATH` and defaults to
+`backend/instance/paper-portfolios.db`. Risk limits default to 10% per
+stock, 25% per sector, 10% maximum historical drawdown, and 10 positions;
+configure them with the `RISK_MAX_SINGLE_STOCK_ALLOCATION_PCT`,
+`RISK_MAX_SECTOR_ALLOCATION_PCT`, `RISK_MAX_PORTFOLIO_DRAWDOWN_PCT`, and
+`RISK_MAX_POSITIONS` backend environment variables. Portfolio prices,
+price histories, and valuation observations are supplied by the caller and
+must not be treated as live quotes. Stress shocks are hypothetical
+assumptions, not forecasts. The API only stores and analyzes paper
+positions; no brokerage account, exchange connection, or order routing is
+implemented.
 
 ### API Development Guidelines
 

@@ -183,8 +183,19 @@ Suggested routes:
 
   GET                     `/api/portfolio`                         Get paper portfolio
 
+  POST                    `/api/portfolio`                         Create a paper portfolio
+
   POST                    `/api/portfolio/positions`               Add/update a paper
                                                                    position
+
+  POST                    `/api/portfolio/positions/proposal`      Calculate a constrained
+                                                                   paper position size
+
+  POST                    `/api/portfolio/history`                  Record supplied
+                                                                   portfolio valuations
+
+  POST                    `/api/portfolio/risk`                     Run risk and stress
+                                                                   analysis
   ----------------------------------------------------------------------------------------
 
 For the first local implementation, a research run may execute
@@ -223,6 +234,35 @@ Calculation conventions:
 - The engine never fills or interpolates missing prices. It sorts
   out-of-order observations with a warning and rejects duplicate daily
   observations.
+
+### `risk/`
+
+`backend/app/risk/engine.py` implements deterministic paper-portfolio risk
+calculations. Position market value is quantity times the user-supplied
+current-price mark; portfolio value is cash plus all position values.
+Position and sector allocation percentages use that total portfolio value.
+Concentration is the HHI of invested position values. The engine annualizes
+sample standard deviation of supplied portfolio-value returns with 252
+trading days, and reports maximum drawdown as a positive loss percentage.
+Insufficient history returns a null metric with a reason.
+
+Pairwise correlations use aligned per-position daily returns without
+interpolation. Stress scenarios apply a ticker-specific shock first, then a
+sector shock, then a default shock. The response includes each position's
+scenario P&L and the total portfolio loss; scenarios with an uncovered
+position are rejected. Position-size proposals round down to whole shares
+and check resulting stock, sector, cash, position-count, and available
+historical-drawdown limits.
+
+`SQLitePaperPortfolioStore` persists paper portfolios and valuation history
+to `PAPER_PORTFOLIO_PATH` (default
+`backend/instance/paper-portfolios.db`). Risk limits are configurable with
+`RISK_MAX_SINGLE_STOCK_ALLOCATION_PCT`,
+`RISK_MAX_SECTOR_ALLOCATION_PCT`,
+`RISK_MAX_PORTFOLIO_DRAWDOWN_PCT`, and `RISK_MAX_POSITIONS`. API prices and
+history are user-supplied marks and are not represented as live or verified
+market data. The module records paper snapshots only; it has no brokerage
+or exchange integration and never routes orders.
 
 ### `agents/`
 
