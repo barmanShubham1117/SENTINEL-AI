@@ -272,7 +272,7 @@ source of each material change.
 
 ## 11. API Outline
 
-The initial API routes are outlined below:
+The table includes implemented routes and proposed routes:
 
 | Method | Endpoint | Description |
 |:---:|---|---|
@@ -297,6 +297,13 @@ The initial API routes are outlined below:
 | `POST` | `/api/market-shocks` | Create and register a new Market Shock scenario. |
 | `POST` | `/api/market-shocks/{shock_id}/rerun` | Rerun research using the specified Market Shock scenario. |
 | `GET` | `/api/market-shocks/{shock_id}` | Retrieve Market Shock results and comparison data. |
+
+The health, market, evidence, and paper-portfolio routes are implemented.
+The research-run and Market Shock routes above are proposed only and are not
+currently exposed by FastAPI. There is also no quantitative-analysis REST
+endpoint yet. The frontend therefore displays research, agent progress,
+forecast, and quantitative metrics as unavailable instead of inventing
+results.
 
 Market responses include the provider source, retrieval time, and latest
 market timestamp when available. Partial or missing OHLCV values are
