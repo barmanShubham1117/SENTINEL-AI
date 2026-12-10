@@ -202,9 +202,27 @@ is needed.
 
 ### `analytics/`
 
-Pure Python functions for returns, indicators, volatility, drawdown,
-beta, correlation, and portfolio metrics. Functions should accept data
-and parameters and return typed results. No LLM calls.
+`backend/app/analytics/engine.py` calculates returns, indicators,
+volatility, drawdown, beta, correlation, and Sharpe ratio from validated
+daily OHLCV bars. It returns a Pydantic `QuantAnalysis`; unavailable
+metrics are null with a reason, and no LLM is used for calculations.
+
+Calculation conventions:
+
+- Returns are simple close-to-close returns; cumulative returns use the
+  first supplied close as the zero-return baseline.
+- Moving averages are 20- and 50-observation simple averages. RSI uses
+  14-period Wilder smoothing. MACD uses 12/26-period EMAs and a 9-period
+  signal EMA.
+- Annualized volatility and Sharpe use sample standard deviation
+  (`ddof=1`) and 252 trading days per year. The Sharpe risk-free rate is
+  assumed to be zero.
+- Beta uses sample covariance divided by sample benchmark variance;
+  correlation is Pearson correlation over aligned return dates.
+  Maximum drawdown is a non-positive peak-to-trough fraction.
+- The engine never fills or interpolates missing prices. It sorts
+  out-of-order observations with a warning and rejects duplicate daily
+  observations.
 
 ### `agents/`
 

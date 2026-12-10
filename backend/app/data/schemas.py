@@ -22,7 +22,11 @@ class CompanyInfo(BaseModel):
 
 
 class OHLCVBar(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False)
+    model_config = ConfigDict(
+        allow_inf_nan=False,
+        revalidate_instances="always",
+        validate_assignment=True,
+    )
 
     timestamp: datetime
     open: float = Field(gt=0)
