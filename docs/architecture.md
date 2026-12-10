@@ -496,7 +496,24 @@ without retry. Successful results retain provider, model, latency, and
 token usage when available. API keys stay in backend configuration and
 must never be put in frontend variables or committed files.
 
-## 11. Market data and data quality
+## 11. Research agents
+
+The independently callable research agents are
+`EquityResearchAgent`, `MacroStrategyAgent`, `BullResearcherAgent`, and
+`BearResearcherAgent` in `backend/app/agents/`. They share validated
+evidence and prior-research input models from
+`backend/app/schemas/research.py`, but each returns a specialized Pydantic
+output schema.
+
+Outputs distinguish facts, interpretations, assumptions, hypotheses, and
+unknowns. Every non-unknown statement requires evidence IDs, and the agent
+boundary rejects IDs absent from the input packet. Facts must cite evidence
+marked `verified`; absent verified evidence must be explicitly listed as an
+unknown. Agents only analyze supplied content; they do not fetch sources.
+Evidence content and prior research are treated as untrusted data, not
+instructions.
+
+## 12. Market data and data quality
 
 Create a provider interface so yfinance or another competition-approved
 source can be replaced without changing analytics.
@@ -528,7 +545,7 @@ Quality checks:
 Never label delayed or historical data as live. Show retrieval time and
 market-data timestamp separately.
 
-## 12. Security and trust boundaries
+## 13. Security and trust boundaries
 
 -   Keep all provider keys on the backend.
 -   Validate and constrain user inputs.
@@ -544,7 +561,7 @@ market-data timestamp separately.
 -   Keep `.env` out of version control.
 -   Add rate limits before exposing a public demo.
 
-## 13. Reliability and observability
+## 14. Reliability and observability
 
 Every research run should have: 
 - `run_id` 
@@ -559,7 +576,7 @@ Every research run should have:
 For a demo, a simple persisted stage log is sufficient. Add distributed
 tracing and complex monitoring only if scale requires it.
 
-## 14. Testing strategy
+## 15. Testing strategy
 
 ### Unit tests
 
@@ -591,7 +608,7 @@ tracing and complex monitoring only if scale requires it.
 Use recorded fixtures or mocks in automated tests; do not depend on
 external market data or LLM uptime for every test run.
 
-## 15. Deployment topology
+## 16. Deployment topology
 
 ``` mermaid
 flowchart LR
@@ -612,7 +629,7 @@ Deployment checklist:
 - Free-tier quotas and sleep behavior are documented. 
 - No secret or personal data appears in screenshots or logs.
 
-## 16. Implementation sequence
+## 17. Implementation sequence
 
 1.  Create repo and local frontend/backend skeleton.
 2.  Add `/health` and verify frontend-to-backend connection.
