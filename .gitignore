@@ -1,0 +1,28 @@
+# Environment files and secrets
+.env*
+!.env.example
+!.env.*.example
+*.pem
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node.js and Next.js
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+
+# Local data and logs
+*.db
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db

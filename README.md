@@ -103,142 +103,102 @@ sentinel-ai/
 
 ## 6. Prerequisites
 
-Install: - Node.js LTS and npm - Python 3.11 or a version supported by
-the selected dependencies - Git - A code editor
+- Node.js and npm
+- Python 3.10 or newer
+- Git
 
-You will also need an API key only if your chosen LLM provider requires
-one. Keep it on the backend.
+The initial health-check app does not require any API keys. Provider
+credentials, if added later, must remain on the backend and out of Git.
 
 ## 7. Local setup
 
-The commands below assume a terminal opened at the repository root.
+Run the backend and frontend in separate terminals. The commands below
+assume PowerShell on Windows; use the macOS/Linux alternatives where
+shown. Start from the repository root.
 
-### 7.1 Clone the repository
+### 7.1 Backend
 
-``` bash
-git clone https://github.com/barmanShubham1117/SENTINEL-AI.git
-cd sentinel-ai
+``` powershell
+cd backend
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+uvicorn app.main:app --reload --env-file .env
 ```
 
-If you have not created a remote repository yet, create the local
-project folder and initialize Git:
+If PowerShell blocks environment activation, either allow it for the
+current terminal with `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`
+or run the virtual environment's executable directly:
 
-``` bash
-mkdir sentinel-ai
-cd sentinel-ai
-git init
+``` powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --env-file .env
 ```
 
-### 7.2 Backend setup
+macOS/Linux equivalents:
 
 ``` bash
 cd backend
-python -m venv .venv
-```
-
-Activate the environment:
-
-**Windows PowerShell**
-
-``` powershell
-.venv\Scripts\Activate.ps1
-```
-
-**macOS / Linux**
-
-``` bash
+python3 -m venv .venv
 source .venv/bin/activate
-```
-
-Install dependencies after creating `requirements.txt`:
-
-``` bash
 pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --reload --env-file .env
 ```
 
-Create a local environment file:
+The API is available at `http://127.0.0.1:8000`. Check
+`http://127.0.0.1:8000/health` for service status or
+`http://127.0.0.1:8000/docs` for the interactive API documentation.
 
-**Windows PowerShell**
+### 7.2 Frontend
+
+In a second terminal, from the repository root:
 
 ``` powershell
-Copy-Item .env.example .env
+cd frontend
+npm install
+Copy-Item .env.example .env.local
+npm run dev
 ```
 
-**macOS / Linux**
-
-``` bash
-cp .env.example .env
-```
-
-Start the API:
-
-``` bash
-uvicorn app.main:app --reload
-```
-
-Expected local address: `http://127.0.0.1:8000`
-
-Open: - Health check: `http://127.0.0.1:8000/health` - Interactive API
-docs: `http://127.0.0.1:8000/docs`
-
-### 7.3 Frontend setup
-
-Open a second terminal at the repository root:
+macOS/Linux:
 
 ``` bash
 cd frontend
 npm install
-```
-
-Create `.env.local` from `.env.example` and set the backend URL:
-
-``` text
-NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
-```
-
-Start Next.js:
-
-``` bash
+cp .env.example .env.local
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3000`. The landing page's **Check connection**
+control requests `/health` from the backend. The backend's local CORS
+allowlist includes both `localhost:3000` and `127.0.0.1:3000`.
 
-> The setup commands become executable once the corresponding app
-> skeleton and environment example files have been created in the
-> implementation tasks.
+### 7.3 Tests and production build
+
+Run backend tests from `backend/` with the virtual environment active:
+
+``` powershell
+python -m pytest
+```
+
+Run frontend checks from `frontend/`:
+
+``` powershell
+npm run lint
+npm run build
+```
 
 ## 8. Environment variables
 
-Never commit `.env`, `.env.local`, API keys, or service credentials.
-
-Example backend `.env.example`:
-
-``` dotenv
-APP_ENV=development
-APP_NAME=SENTINEL AI
-API_HOST=127.0.0.1
-API_PORT=8000
-DATABASE_URL=sqlite:///./sentinel.db
-
-LLM_PROVIDER=
-LLM_MODEL=
-LLM_API_KEY=
-LLM_BASE_URL=
-
-MARKET_DATA_PROVIDER=yfinance
-DEFAULT_BENCHMARK=^NSEI
-CORS_ORIGINS=http://localhost:3000
-```
-
-Example frontend `.env.example`:
-
-``` dotenv
-NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
-```
-
-Use only variables required by the selected provider. Do not expose
-server-side API keys through `NEXT_PUBLIC_` variables.
+The committed `.env.example` files contain non-secret local defaults.
+Copy them to `backend/.env` and `frontend/.env.local` as shown above;
+those local files are ignored by Git. The backend reads
+`CORS_ORIGINS` as a comma-separated list. The frontend reads
+`NEXT_PUBLIC_API_BASE_URL` to locate the API; only public configuration
+belongs in `NEXT_PUBLIC_` variables. Never put API keys or other secrets
+in frontend environment variables.
 
 ## 9. Research workflow
 
