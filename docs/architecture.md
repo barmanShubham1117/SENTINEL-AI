@@ -528,6 +528,25 @@ never executed; flagged evidence cannot be treated as ordinary support.
 Optional source checks use bounded HEAD requests to public hosts only, with
 redirects disabled and response bodies unread.
 
+### CRO synthesis and forecasting
+
+`CROAgent` receives the four specialized research reports, quantitative
+analysis, quantitative evidence IDs, and a verification report. It returns
+a Pydantic-validated `CROReport` with explicit agreement and disagreement
+sections, typed statements, a directional forecast or an
+`insufficient_data` result, and a complete evidence-reference list.
+
+The CRO boundary rejects unknown evidence or claim IDs, factual statements
+based on claims not marked supported, and unqualified use of partially
+supported claims. Contradicted, suspicious, unverified, and
+insufficient-evidence claims can only be represented as explicitly
+qualified statements. Quantitative evidence IDs must be supported by the
+verification report. Forecast probabilities are always marked as subjective
+and uncalibrated; insufficient evidence requires a null probability and a
+reason. Expected outperformance is optional and requires cited quantitative
+evidence. The agent does not recalculate analytics, access external sources,
+or override verification outcomes.
+
 ## 12. Market data and data quality
 
 Create a provider interface so yfinance or another competition-approved

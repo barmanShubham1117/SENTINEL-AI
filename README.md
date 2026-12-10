@@ -239,6 +239,15 @@ Traceable research report
 Each run should preserve its inputs, source timestamps, agent outputs,
 verification verdicts, warnings, and final report.
 
+The standalone CRO implementation is `CROAgent` in
+`backend/app/agents/cro.py`. It requires all four research reports,
+quantitative analysis, verifier-backed quantitative evidence IDs, and a
+verification report. The output is a validated `CROReport`; forecast
+probabilities are explicitly uncalibrated, and insufficient evidence
+produces a null probability with a reason rather than a fabricated estimate.
+This agent is currently a Python module, not a separate REST endpoint or
+complete research-run orchestrator.
+
 ## 10. Market Shock workflow
 
 The user can add a new feed item with text and source details, then

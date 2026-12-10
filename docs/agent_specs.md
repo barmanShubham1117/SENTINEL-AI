@@ -430,10 +430,11 @@ request; prompt-injection-like content is flagged before it reaches the verifier
 **Purpose:** Synthesize the complete research packet into a balanced, traceable research report.
 
 #### Inputs
-- Outputs from all research agents.
-- Verification results.
-- Quantitative snapshot.
-- Data-quality information and research-run metadata.
+- Equity Research, Macro Strategy, Bull Researcher, and Bear Researcher
+  outputs.
+- A `QuantAnalysis` snapshot and explicit quantitative evidence IDs.
+- A `VerificationReport` containing claim statuses and evidence IDs.
+- The ticker, benchmark, and requested forecast horizon.
 
 #### Responsibilities
 - Summarize the bull/bear debate and explain the most important disagreements.
@@ -452,22 +453,43 @@ request; prompt-injection-like content is flagged before it reaches the verifier
 - Explain the rationale behind the selected research stance.
 - State confidence in research completeness and quality separately from any scenario probability.
 - Provide monitoring points and thesis invalidation conditions.
+- Provide a directional forecast with an explicitly subjective,
+  uncalibrated model-estimated probability, or return `insufficient_data`
+  with a null probability and an explanation.
+- Include expected benchmark outperformance only when supported by
+  cited quantitative evidence; otherwise return it as unavailable with
+  a reason.
 
 #### Must Not
 - Override a `contradicted`, `suspicious`, or `unverified` verdict without explicit qualification.
 - Claim that a forecast probability is calibrated unless backtesting demonstrates calibration.
 - Hide missing data, agent failures, or dissenting views.
 - Produce personalized investment instructions or guarantee outcomes.
+- Cite evidence IDs or verification claim IDs absent from the input.
+- Treat deterministic analytics as sourced facts unless quantitative
+  evidence IDs are supplied.
 
 #### Output
-- Executive summary.
-- Research stance and rationale.
-- Bull/bear comparison.
-- Key verified facts and unresolved claims.
-- Quantitative snapshot.
-- Risks and catalysts.
-- Monitoring checklist.
-- Research limitations.
+- A validated `CROReport` with a research stance, agreement and
+  disagreement status, explicit bull/bear positions, and a synthesis.
+- Typed statements classified as facts, interpretations, hypotheses,
+  qualified unverified claims, or unknowns.
+- A forecast containing ticker, horizon, direction, subjective
+  probability (or null and a reason), benchmark, optional outperformance,
+  confidence, uncertainty, rationale, supporting factors,
+  counterarguments, and invalidation conditions.
+- Exact evidence references, qualified claims, unknowns, limitations,
+  and a non-guarantee risk disclosure.
+
+The standalone implementation is `CROAgent` in
+`backend/app/agents/cro.py`; request and response models are in
+`backend/app/schemas/cro.py`. Before returning, it checks that report and
+forecast identifiers match the request, every cited evidence and claim
+ID exists in the verification input, statement kinds respect claim
+statuses, qualified statements are listed as qualified, and the report's
+evidence-reference list exactly matches its citations. Quantitative
+evidence IDs must be associated with supported claims in the verifier
+report. These checks do not calibrate forecast probabilities.
 - Evidence references throughout the report.
 
 #### Acceptance Criteria
