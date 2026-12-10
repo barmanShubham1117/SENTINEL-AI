@@ -200,6 +200,13 @@ those local files are ignored by Git. The backend reads
 belongs in `NEXT_PUBLIC_` variables. Never put API keys or other secrets
 in frontend environment variables.
 
+To enable an LLM agent, set `LLM_MODEL` and `LLM_API_KEY` in
+`backend/.env`. Use `LLM_PROVIDER=openai` for OpenAI, or
+`LLM_PROVIDER=openai_compatible` with `LLM_BASE_URL` for a compatible
+hosted endpoint. Timeout, retry, and output-token settings are also
+backend-only. No LLM credentials are needed to run the frontend or
+backend health check.
+
 ## 9. Research workflow
 
 ``` text

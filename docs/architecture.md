@@ -477,33 +477,24 @@ MVP. Keep the contract explicit.
 
 ## 10. LLM provider abstraction
 
-Define one internal interface such as:
+The reusable provider interface is in `backend/app/llm/providers/base.py`.
+The initial hosted implementation is `OpenAIProvider`, which requests a
+strict JSON Schema response and validates it with the agent's Pydantic
+output model. `backend/app/agents/base.py` validates each agent's input
+and output and returns provider metadata with the typed result.
 
-``` python
-class LLMProvider:
-    async def generate_structured(
-        self,
-        *,
-        system_prompt: str,
-        user_payload: dict,
-        response_schema: type,
-        temperature: float = 0.2,
-    ):
-        ...
-```
+Configure the backend with `LLM_PROVIDER`, `LLM_MODEL`, and
+`LLM_API_KEY`. `LLM_PROVIDER=openai_compatible` additionally requires
+`LLM_BASE_URL` for an OpenAI-compatible hosted endpoint. Timeout, retry
+count, retry delay, and output-token limit are configured with
+`LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`,
+`LLM_RETRY_BASE_DELAY_SECONDS`, and `LLM_MAX_OUTPUT_TOKENS`.
 
-Implement one provider first. Keep provider-specific SDK code inside the
-adapter. All agents call the adapter rather than importing vendor SDKs
-directly.
-
-Requirements: - API keys read from environment variables. - Model name
-configured by environment. - Structured output or JSON validation. -
-Request timeout and bounded retries. - Token and latency logging where
-available. - Clear handling of quota, rate-limit, and provider errors. -
-No API secrets in frontend code or committed files.
-
-A local model can be added later. Do not build multi-provider failover
-until one provider works end to end.
+Transient provider failures use bounded exponential retries. Malformed
+structured output is retried once, then rejected; quota exhaustion fails
+without retry. Successful results retain provider, model, latency, and
+token usage when available. API keys stay in backend configuration and
+must never be put in frontend variables or committed files.
 
 ## 11. Market data and data quality
 
