@@ -1,4 +1,3 @@
-import logging
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -14,8 +13,9 @@ from app.orchestrator.schemas import (
     ResearchRun,
     ResearchRunSummary,
 )
+from app.logging_config import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class SQLiteResearchStore:
@@ -161,6 +161,12 @@ class SQLiteResearchStore:
                     for feed_item_id in run.feed_item_ids
                 ],
             )
+        logger.info(
+            "Updated research run execution_id=%s status=%s stage=%s",
+            run.execution_id,
+            run.status,
+            run.stage,
+        )
         return run
 
     def list_run_summaries(
@@ -259,12 +265,25 @@ class SQLiteResearchStore:
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
-        connection = self._connect()
+        connection: sqlite3.Connection | None = None
         try:
+            connection = self._connect()
             with connection:
                 yield connection
+        except sqlite3.IntegrityError:
+            logger.warning(
+                "Research store constraint rejected a database operation."
+            )
+            raise
+        except sqlite3.Error as exc:
+            logger.error(
+                "Research store database operation failed error_type=%s",
+                type(exc).__name__,
+            )
+            raise
         finally:
-            connection.close()
+            if connection is not None:
+                connection.close()
 
     def _initialize(self) -> None:
         with self._connection() as connection:

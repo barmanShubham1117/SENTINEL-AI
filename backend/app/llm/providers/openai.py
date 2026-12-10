@@ -26,8 +26,11 @@ from app.llm.errors import (
     LLMRefusalError,
 )
 from app.llm.models import LLMMetadata, LLMResult, OutputT, TokenUsage
+from app.logging_config import get_logger
+from app.logging_utils import log_api_payload
 from app.llm.providers.base import LLMProvider
 
+logger = get_logger(__name__)
 _RETRYABLE_STATUS_CODES = {408, 409, 425, 429, 500, 502, 503, 504}
 _QUOTA_ERROR_CODES = {"insufficient_quota", "billing_hard_limit_reached"}
 
@@ -42,9 +45,12 @@ class OpenAIProvider(LLMProvider):
     ) -> None:
         if settings.api_key is None or not settings.api_key.get_secret_value():
             raise LLMConfigurationError("LLM_API_KEY is required for this provider.")
-        if settings.provider == "openai_compatible" and settings.base_url is None:
+        if (
+            settings.provider in {"openai_compatible", "groq"}
+            and settings.base_url is None
+        ):
             raise LLMConfigurationError(
-                "LLM_BASE_URL is required for the openai_compatible provider."
+                f"LLM_BASE_URL is required for the {settings.provider} provider."
             )
 
         self._settings = settings
@@ -109,6 +115,10 @@ class OpenAIProvider(LLMProvider):
             except LLMInvalidResponseError:
                 if structured_attempt == 1:
                     raise
+                logger.warning(
+                    "LLM response failed schema validation provider=%s; retrying.",
+                    self._settings.provider,
+                )
                 request = self._request_after_invalid_response(request)
 
         latency_ms = max(0.0, (time.perf_counter() - started) * 1000)
@@ -118,6 +128,12 @@ class OpenAIProvider(LLMProvider):
             model=getattr(completion, "model", None) or self._settings.model,
             latency_ms=round(latency_ms, 2),
             token_usage=usage,
+        )
+        logger.info(
+            "LLM generation completed provider=%s model=%s latency_ms=%.2f",
+            metadata.provider,
+            metadata.model,
+            metadata.latency_ms,
         )
         return LLMResult(output=output, metadata=metadata)
 
@@ -164,22 +180,71 @@ class OpenAIProvider(LLMProvider):
         max_attempts = self._settings.max_retries + 1
         for attempt in range(max_attempts):
             try:
-                return await self._client.chat.completions.create(**request)
+                log_api_payload(
+                    logger,
+                    f"LLM API request provider={self._settings.provider} "
+                    f"attempt={attempt + 1}/{max_attempts}",
+                    request,
+                )
+                completion = await self._client.chat.completions.create(**request)
+                response_payload = (
+                    completion.model_dump(mode="json")
+                    if callable(getattr(completion, "model_dump", None))
+                    else completion
+                )
+                log_api_payload(
+                    logger,
+                    f"LLM API response provider={self._settings.provider}",
+                    response_payload,
+                )
+                return completion
             except OpenAIError as exc:
+                if isinstance(exc, APIStatusError):
+                    log_api_payload(
+                        logger,
+                        f"LLM API error response provider={self._settings.provider}",
+                        {
+                            "status_code": exc.status_code,
+                            "body": exc.body,
+                        },
+                    )
                 if self._is_quota_exhausted(exc):
+                    logger.error(
+                        "LLM quota exhausted provider=%s error_type=%s",
+                        self._settings.provider,
+                        type(exc).__name__,
+                    )
                     raise LLMQuotaExceededError(
                         "The LLM provider quota is exhausted; check provider billing "
                         "and usage limits."
                     ) from exc
                 if not self._is_retryable(exc):
+                    logger.warning(
+                        "LLM request rejected provider=%s error_type=%s",
+                        self._settings.provider,
+                        type(exc).__name__,
+                    )
                     raise LLMProviderError(
                         "The LLM provider rejected the generation request."
                     ) from exc
                 if attempt + 1 == max_attempts:
+                    logger.error(
+                        "LLM request retries exhausted provider=%s attempts=%d "
+                        "error_type=%s",
+                        self._settings.provider,
+                        max_attempts,
+                        type(exc).__name__,
+                    )
                     raise LLMProviderError(
                         f"The LLM provider request failed after {max_attempts} attempts."
                     ) from exc
                 delay = self._settings.retry_base_delay_seconds * (2**attempt)
+                logger.warning(
+                    "Retrying transient LLM failure provider=%s attempt=%d/%d",
+                    self._settings.provider,
+                    attempt + 1,
+                    max_attempts,
+                )
                 await self._sleep(delay)
 
         raise LLMProviderError("The LLM provider request ended unexpectedly.")

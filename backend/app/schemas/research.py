@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -11,6 +11,7 @@ ResearchStatementKind = Literal[
     "hypothesis",
     "unknown",
 ]
+ResearchNote = Annotated[str, Field(min_length=1, max_length=300)]
 
 ResearchEvidence = Evidence
 
@@ -58,7 +59,7 @@ class ResearchStatement(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     kind: ResearchStatementKind
-    text: str = Field(min_length=1)
+    text: str = Field(min_length=1, max_length=400)
     evidence_ids: list[str]
 
     @model_validator(mode="after")
@@ -75,8 +76,8 @@ class ResearchOutputBase(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     summary: ResearchStatement
-    unknowns: list[str]
-    warnings: list[str]
+    unknowns: list[ResearchNote] = Field(max_length=8)
+    warnings: list[ResearchNote] = Field(max_length=8)
 
     def referenced_evidence_ids(self) -> set[str]:
         return {
@@ -90,35 +91,35 @@ class ResearchOutputBase(BaseModel):
 
 
 class EquityResearchOutput(ResearchOutputBase):
-    fundamentals: list[ResearchStatement]
-    revenue_profit_trends: list[ResearchStatement]
-    financial_ratios: list[ResearchStatement]
-    public_filings: list[ResearchStatement]
-    company_news: list[ResearchStatement]
+    fundamentals: list[ResearchStatement] = Field(max_length=3)
+    revenue_profit_trends: list[ResearchStatement] = Field(max_length=3)
+    financial_ratios: list[ResearchStatement] = Field(max_length=3)
+    public_filings: list[ResearchStatement] = Field(max_length=3)
+    company_news: list[ResearchStatement] = Field(max_length=3)
 
 
 class MacroStrategyOutput(ResearchOutputBase):
-    rbi_monetary_policy: list[ResearchStatement]
-    inflation: list[ResearchStatement]
-    interest_rates: list[ResearchStatement]
-    economic_developments: list[ResearchStatement]
-    sector_implications: list[ResearchStatement]
+    rbi_monetary_policy: list[ResearchStatement] = Field(max_length=3)
+    inflation: list[ResearchStatement] = Field(max_length=3)
+    interest_rates: list[ResearchStatement] = Field(max_length=3)
+    economic_developments: list[ResearchStatement] = Field(max_length=3)
+    sector_implications: list[ResearchStatement] = Field(max_length=3)
 
 
 class BullResearchOutput(ResearchOutputBase):
-    supporting_arguments: list[ResearchStatement]
-    catalysts: list[ResearchStatement]
-    assumptions: list[ResearchStatement]
-    invalidation_signals: list[ResearchStatement]
+    supporting_arguments: list[ResearchStatement] = Field(max_length=3)
+    catalysts: list[ResearchStatement] = Field(max_length=3)
+    assumptions: list[ResearchStatement] = Field(max_length=3)
+    invalidation_signals: list[ResearchStatement] = Field(max_length=3)
 
 
 class BearResearchOutput(ResearchOutputBase):
-    financial_weaknesses: list[ResearchStatement]
-    competitive_threats: list[ResearchStatement]
-    valuation_concerns: list[ResearchStatement]
-    macroeconomic_vulnerabilities: list[ResearchStatement]
-    downside_scenarios: list[ResearchStatement]
-    counter_evidence: list[ResearchStatement]
+    financial_weaknesses: list[ResearchStatement] = Field(max_length=3)
+    competitive_threats: list[ResearchStatement] = Field(max_length=3)
+    valuation_concerns: list[ResearchStatement] = Field(max_length=3)
+    macroeconomic_vulnerabilities: list[ResearchStatement] = Field(max_length=3)
+    downside_scenarios: list[ResearchStatement] = Field(max_length=3)
+    counter_evidence: list[ResearchStatement] = Field(max_length=3)
 
 
 def _collect_statements(value: object) -> list[ResearchStatement]:

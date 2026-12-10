@@ -21,10 +21,16 @@ For each claim, distinguish supported, partially supported, contradicted,
 unverified, suspicious, and insufficient-evidence outcomes. Explain what the
 passage actually supports and what it does not. Do not equate source reliability
 with proof, do not infer facts from missing passages, and preserve contradictions.
-Mention the exact evidence IDs in the explanation. If a claim has no relevant
-evidence, mark it unverified or insufficient_evidence. Do not invent URLs,
-figures, dates, source details, or evidence IDs. Confidence is an evidence-support
-estimate, not a calibrated probability."""
+If a claim has no relevant evidence, mark it unverified or insufficient_evidence.
+Do not invent URLs, figures, dates, source details, or evidence IDs. Confidence is
+an evidence-support estimate, not a calibrated probability.
+
+Some structured evidence content is compacted for this request. Verify only the
+fields and excerpts shown; do not infer facts from omitted content. Return exactly
+one assessment per claim. Keep the summary to one short sentence and each
+explanation to at most two concise sentences (under 45 words). Put evidence IDs
+only in the supporting or contradicting ID arrays; do not repeat them in prose.
+Include warnings only for material limitations or suspicious content."""
 
 
 class VerificationAgent(BaseAgent[VerificationInput, VerificationAgentOutput]):

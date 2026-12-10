@@ -17,7 +17,9 @@ from app.analytics.schemas import (
     SeriesPoint,
 )
 from app.data.schemas import OHLCVBar
+from app.logging_config import get_logger
 
+logger = get_logger(__name__)
 _TRADING_DAYS_PER_YEAR = 252
 _RISK_FREE_RATE = 0.0
 _RSI_PERIOD = 14
@@ -96,7 +98,7 @@ class QuantAnalyticsEngine:
             "filled or interpolated."
         )
 
-        return QuantAnalysis(
+        result = QuantAnalysis(
             symbol=symbol,
             benchmark_symbol=benchmark_symbol,
             calculation_period=CalculationPeriod(
@@ -128,6 +130,15 @@ class QuantAnalyticsEngine:
             sharpe_ratio=sharpe_ratio,
             warnings=list(dict.fromkeys(warnings)),
         )
+        logger.info(
+            "Quantitative analysis completed symbol=%s observations=%d "
+            "benchmark_observations=%d warning_count=%d",
+            symbol,
+            len(close),
+            len(benchmark_close),
+            len(result.warnings),
+        )
+        return result
 
     @staticmethod
     def _validated_close_series(
@@ -140,6 +151,11 @@ class QuantAnalyticsEngine:
         try:
             validated = [OHLCVBar.model_validate(bar) for bar in bars]
         except ValidationError as exc:
+            logger.warning(
+                "Quantitative input validation failed series=%s error_type=%s",
+                label,
+                type(exc).__name__,
+            )
             raise ValueError(f"{label.capitalize()} OHLCV data is invalid.") from exc
 
         timestamps = pd.to_datetime(

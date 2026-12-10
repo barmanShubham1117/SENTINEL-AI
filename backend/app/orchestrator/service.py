@@ -1,6 +1,5 @@
 import asyncio
 import json
-import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Callable, Literal
@@ -33,6 +32,7 @@ from app.evidence.service import (
 )
 from app.llm.models import LLMMetadata
 from app.llm.providers.base import LLMProvider
+from app.logging_config import get_logger
 from app.orchestrator.errors import (
     FeedItemNotFoundError,
     ResearchInputError,
@@ -60,7 +60,7 @@ from app.schemas.research import (
     ResearchStatement,
 )
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 _AGENT_NAMES: tuple[AgentName, ...] = (
     "equity_research",
@@ -132,6 +132,12 @@ class ResearchOrchestratorService:
             **submission.model_dump(mode="python"),
             prompt_injection_flags=flags,
         )
+        logger.info(
+            "Accepted research feed item id=%s scenario=%s injection_flag_count=%d",
+            item.feed_item_id,
+            item.scenario,
+            len(item.prompt_injection_flags),
+        )
         return self._store.create_feed_item(item)
 
     def list_feed_items(self, *, limit: int = 50, offset: int = 0) -> list[FeedItem]:
@@ -190,7 +196,14 @@ class ResearchOrchestratorService:
                 else None
             ),
         )
-        return self._store.create_run(run)
+        saved = self._store.create_run(run)
+        logger.info(
+            "Queued research run execution_id=%s ticker=%s feed_item_count=%d",
+            saved.execution_id,
+            saved.ticker,
+            len(saved.feed_item_ids),
+        )
+        return saved
 
     def create_shock_rerun(
         self,
@@ -231,8 +244,18 @@ class ResearchOrchestratorService:
             progress_percent=5,
             started_at=datetime.now(timezone.utc),
         )
+        logger.info(
+            "Research run started execution_id=%s ticker=%s",
+            run.execution_id,
+            run.ticker,
+        )
         try:
             run = await self._execute_pipeline(run)
+            logger.info(
+                "Research run completed execution_id=%s ticker=%s",
+                run.execution_id,
+                run.ticker,
+            )
         except Exception as exc:
             run = self._store.get_run(execution_id)
             failed_states = dict(run.agent_states)

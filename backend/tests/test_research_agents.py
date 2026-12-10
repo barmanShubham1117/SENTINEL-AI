@@ -1,4 +1,5 @@
 import asyncio
+import json
 from typing import Any
 
 import pytest
@@ -10,6 +11,7 @@ from app.agents import (
     EquityResearchAgent,
     MacroStrategyAgent,
 )
+from app.evidence.models import Evidence
 from app.llm.models import LLMMetadata, LLMResult
 from app.llm.providers.base import LLMProvider
 from app.schemas.research import (
@@ -159,3 +161,47 @@ def test_each_research_agent_accepts_a_verified_evidence_claim(
 
     assert statement in result.output.statements()
     assert result.output.referenced_evidence_ids() == {"E001"}
+
+
+def test_research_agent_compacts_market_data_for_provider_only() -> None:
+    content = json.dumps(
+        {
+            "symbol": "EXAMPLE.NS",
+            "source": "Yahoo Finance",
+            "observation_count": 20,
+            "included_recent_bars": [
+                {"timestamp": f"2026-12-{day:02d}", "close": day}
+                for day in range(1, 21)
+            ],
+        },
+        separators=(",", ":"),
+    )
+    evidence = Evidence(
+        evidence_id="E-MARKET",
+        source_name="Yahoo Finance",
+        source_type="market_data",
+        content=content,
+        verification_status="verified",
+    )
+    provider = FakeProvider(output_for(EquityResearchOutput))
+    agent = EquityResearchAgent(provider)
+
+    asyncio.run(
+        agent.run(
+            ResearchAgentInput(
+                subject="Example Ltd",
+                ticker="EXAMPLE.NS",
+                task="Analyze the supplied evidence.",
+                evidence=[evidence],
+            )
+        )
+    )
+
+    provider_evidence = provider.calls[0]["user_input"].evidence[0]
+    compacted_content = json.loads(provider_evidence.content)
+    assert len(compacted_content["included_recent_bars"]) == 5
+    assert compacted_content["omitted_recent_bar_count"] == 15
+    assert provider_evidence.verification_status == "verified"
+    assert provider_evidence.evidence_id == evidence.evidence_id
+    assert evidence.content == content
+    assert len(provider_evidence.content) < len(evidence.content) * 0.7

@@ -58,7 +58,8 @@ docs/                 Architecture, sources, disclosures, and demo guide
 
 The frontend and backend run independently in separate terminals. The health,
 market, feed, and paper-risk APIs do not require LLM credentials. Research
-execution and claim verification need a compatible configured LLM provider.
+execution and claim verification use Groq when configured and fall back to the
+local Ollama model if the Groq request fails.
 
 ## Run locally (Windows PowerShell)
 
@@ -76,10 +77,16 @@ Copy-Item .env.example .env  # first setup only; keep your local .env private
 
 The API is at `http://127.0.0.1:8000`. Check
 `http://127.0.0.1:8000/health` or browse `http://127.0.0.1:8000/docs`.
+Backend logs are written to the console and `backend/logs/SENTINEL-AI.log`;
+the file rotates daily and retains 14 rotated files. Request logs omit query
+strings and request bodies. External/LLM payloads are logged to the file only,
+redacted for common credential fields, and truncated at 20,000 characters.
+Payload logs can contain prompts, evidence, and model output; restrict access
+to the log directory accordingly.
 
-To run without an LLM configured, leave the example model and key blank. The
-backend and non-LLM endpoints still start; research execution will report an
-explicit provider-configuration failure.
+The example configures Groq as the primary provider and Ollama as the fallback.
+Set `LLM_API_KEY` to your Groq API key. The backend and non-LLM endpoints still
+start without it; research then uses the local Ollama model directly.
 
 ### 2. Frontend
 
@@ -123,19 +130,22 @@ npm run dev
 
 Set these in `backend/.env`, never in the frontend:
 
-- `LLM_PROVIDER=openai` for the implemented OpenAI provider.
-- `LLM_PROVIDER=openai_compatible` plus `LLM_BASE_URL` for an endpoint that
-  supports the provider's OpenAI Chat Completions and strict JSON Schema
-  response format.
-- `LLM_MODEL` and `LLM_API_KEY` for the selected endpoint. The current adapter
-  requires a non-empty key value; provider-specific compatibility is not
-  assumed just because an endpoint accepts ordinary chat requests.
+- `LLM_PROVIDER=groq`, `LLM_BASE_URL=https://api.groq.com/openai/v1`,
+  `LLM_MODEL`, and `LLM_API_KEY` for the primary Groq endpoint.
+- `LLM_OLLAMA_MODEL=qwen4:latest`, `LLM_OLLAMA_URL`, and
+  `LLM_OLLAMA_TIMEOUT_SECONDS` for the local fallback.
+  `LLM_OLLAMA_CONTEXT_LENGTH` sets Ollama's context window (default `8192`);
+  increase it only if the local model has enough memory. Ollama must be running;
+  its native chat endpoint receives the structured JSON schema.
+- `LLM_PROVIDER=openai` or `LLM_PROVIDER=openai_compatible` remain available
+  for the other supported OpenAI provider configurations.
 - `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`,
   `LLM_RETRY_BASE_DELAY_SECONDS`, and `LLM_MAX_OUTPUT_TOKENS` for bounded
-  request behavior.
+  request behavior. A failed Groq request, including an invalid structured
+  response, is logged before the backend attempts Ollama.
 
-The exact model used at runtime is selected by the operator's environment and
-is not committed or embedded in this repository. See
+The model defaults are shown in `backend/.env.example` and can be overridden
+in the operator's environment. No API credentials are committed. See
 [AI disclosure](docs/ai-disclosure.md).
 
 ## Tests and production build

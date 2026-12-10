@@ -6,11 +6,14 @@ from typing import Generic, TypeVar
 from pydantic import BaseModel, ValidationError
 
 from app.agents.errors import AgentInputValidationError, AgentOutputValidationError
+from app.llm.errors import LLMError
 from app.llm.models import LLMMetadata, LLMResult
 from app.llm.providers.base import LLMProvider
+from app.logging_config import get_logger
 
 InputT = TypeVar("InputT", bound=BaseModel)
 OutputT = TypeVar("OutputT", bound=BaseModel)
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -42,29 +45,58 @@ class BaseAgent(ABC, Generic[InputT, OutputT]):
         self,
         agent_input: InputT | Mapping[str, object],
     ) -> AgentResult[OutputT]:
+        agent_name = type(self).__name__
         try:
             validated_input = self.input_schema.model_validate(
                 self._input_payload(agent_input)
             )
         except ValidationError as exc:
+            logger.warning(
+                "Agent input validation failed agent=%s error_type=%s",
+                agent_name,
+                type(exc).__name__,
+            )
             raise AgentInputValidationError(
                 f"Input did not match {self.input_schema.__name__}."
             ) from exc
 
-        provider_result: LLMResult[OutputT] = await self._provider.generate_structured(
-            system_prompt=self.system_prompt,
-            user_input=validated_input,
-            output_schema=self.output_schema,
-        )
+        logger.info("Agent started agent=%s", agent_name)
+        try:
+            provider_result: LLMResult[OutputT] = (
+                await self._provider.generate_structured(
+                    system_prompt=self.system_prompt,
+                    user_input=validated_input,
+                    output_schema=self.output_schema,
+                )
+            )
+        except LLMError as exc:
+            logger.warning(
+                "Agent provider request failed agent=%s error_type=%s",
+                agent_name,
+                type(exc).__name__,
+            )
+            raise
         try:
             validated_output = self.output_schema.model_validate(
                 self._output_payload(provider_result.output)
             )
         except ValidationError as exc:
+            logger.warning(
+                "Agent output validation failed agent=%s error_type=%s",
+                agent_name,
+                type(exc).__name__,
+            )
             raise AgentOutputValidationError(
                 f"Provider output did not match {self.output_schema.__name__}."
             ) from exc
 
+        logger.info(
+            "Agent completed agent=%s provider=%s model=%s latency_ms=%.2f",
+            agent_name,
+            provider_result.metadata.provider,
+            provider_result.metadata.model,
+            provider_result.metadata.latency_ms,
+        )
         return AgentResult(
             output=validated_output,
             metadata=provider_result.metadata,

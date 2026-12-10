@@ -1,4 +1,3 @@
-import logging
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -7,8 +6,9 @@ from typing import Iterator
 
 from app.risk.errors import PortfolioAlreadyExistsError, PortfolioNotFoundError
 from app.risk.models import PaperPortfolio
+from app.logging_config import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class SQLitePaperPortfolioStore:
@@ -84,12 +84,23 @@ class SQLitePaperPortfolioStore:
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
-        connection = self._connect()
+        connection: sqlite3.Connection | None = None
         try:
+            connection = self._connect()
             with connection:
                 yield connection
+        except sqlite3.IntegrityError:
+            logger.warning("Portfolio store constraint rejected a database operation.")
+            raise
+        except sqlite3.Error as exc:
+            logger.error(
+                "Portfolio store database operation failed error_type=%s",
+                type(exc).__name__,
+            )
+            raise
         finally:
-            connection.close()
+            if connection is not None:
+                connection.close()
 
     def _initialize(self) -> None:
         with self._connection() as connection:

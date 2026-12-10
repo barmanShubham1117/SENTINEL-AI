@@ -9,6 +9,7 @@ from app.agents.research import ResearchAgent
 from app.llm.models import LLMMetadata, LLMResult
 from app.llm.providers.base import LLMProvider
 from app.schemas.research import (
+    EquityResearchOutput,
     ResearchAgentInput,
     ResearchOutputBase,
     ResearchStatement,
@@ -147,6 +148,32 @@ def test_research_statements_require_citations_unless_marked_unknown() -> None:
         text="Revenue trend is unavailable.",
         evidence_ids=[],
     )
+
+
+def test_research_outputs_bound_statement_text_and_section_size() -> None:
+    with pytest.raises(ValidationError):
+        ResearchStatement(
+            kind="unknown",
+            text="x" * 401,
+            evidence_ids=[],
+        )
+
+    statement = ResearchStatement(
+        kind="unknown",
+        text="No evidence is available.",
+        evidence_ids=[],
+    )
+    with pytest.raises(ValidationError):
+        EquityResearchOutput(
+            summary=statement,
+            unknowns=[],
+            warnings=[],
+            fundamentals=[statement, statement, statement, statement],
+            revenue_profit_trends=[],
+            financial_ratios=[],
+            public_filings=[],
+            company_news=[],
+        )
 
 
 def test_input_rejects_duplicate_and_unresolvable_evidence_ids() -> None:

@@ -1,4 +1,3 @@
-import logging
 from datetime import datetime, timezone
 
 from app.agents.errors import AgentOutputValidationError
@@ -8,6 +7,9 @@ from app.evidence.errors import (
     EvidenceVerificationError,
     InvalidEvidenceReferenceError,
 )
+from app.evidence.context import compact_evidence_content
+from app.llm.errors import LLMError
+from app.logging_config import get_logger
 from app.evidence.models import (
     ClaimVerification,
     Evidence,
@@ -16,6 +18,7 @@ from app.evidence.models import (
     SourceAvailability,
     VerificationAgentOutput,
     VerificationClaim,
+    VerificationEvidence,
     VerificationInput,
     VerificationReport,
     VerificationRequest,
@@ -24,7 +27,25 @@ from app.evidence.prompt_injection import detect_evidence_prompt_injection
 from app.evidence.store import SQLiteEvidenceLedger
 from app.evidence.url_check import SourceAvailabilityChecker
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
+
+
+def _verification_evidence(evidence: Evidence) -> VerificationEvidence:
+    return VerificationEvidence(
+        evidence_id=evidence.evidence_id,
+        source_name=evidence.source_name,
+        source_type=evidence.source_type,
+        source_url=evidence.source_url,
+        publisher=evidence.publisher,
+        title=evidence.title,
+        document_date=evidence.document_date,
+        published_at=evidence.published_at,
+        retrieved_at=evidence.retrieved_at,
+        content=compact_evidence_content(evidence),
+        source_reliability=evidence.source_reliability,
+        reliability_reason=evidence.reliability_reason,
+        prompt_injection_flags=evidence.prompt_injection_flags,
+    )
 
 
 class EvidenceLedgerService:
@@ -63,7 +84,13 @@ class EvidenceLedgerService:
                 )
 
         evidence = Evidence.model_validate(evidence_data)
-        return self._ledger.add_evidence(evidence)
+        saved = self._ledger.add_evidence(evidence)
+        logger.info(
+            "Added evidence id=%s prompt_injection_flags=%d",
+            saved.evidence_id,
+            len(saved.prompt_injection_flags),
+        )
+        return saved
 
     def get_evidence(self, evidence_id: str) -> Evidence:
         return self._ledger.get_evidence(evidence_id)
@@ -116,6 +143,10 @@ class EvidenceVerificationService:
             except EvidenceNotFoundError:
                 missing_ids.append(evidence_id)
         if missing_ids:
+            logger.warning(
+                "Evidence verification references missing records count=%d",
+                len(missing_ids),
+            )
             missing = ", ".join(sorted(missing_ids))
             raise InvalidEvidenceReferenceError(
                 f"Verification request references evidence IDs not in the ledger: "
@@ -131,7 +162,18 @@ class EvidenceVerificationService:
             for evidence_id, item in evidence_by_id.items()
         }
         evidence = list(evidence_by_id.values())
-        agent_input = VerificationInput(claims=request.claims, evidence=evidence)
+        evidence_content_chars = sum(len(item.content) for item in evidence)
+        agent_input = VerificationInput(
+            claims=request.claims,
+            evidence=[_verification_evidence(item) for item in evidence],
+        )
+        logger.info(
+            "Prepared evidence verification input evidence_count=%d "
+            "content_chars_before=%d content_chars_after=%d",
+            len(evidence),
+            evidence_content_chars,
+            sum(len(item.content) for item in agent_input.evidence),
+        )
         try:
             result = await self._verification_agent.run(agent_input)
         except AgentOutputValidationError as exc:
@@ -142,6 +184,12 @@ class EvidenceVerificationService:
             raise EvidenceVerificationError(
                 "The verification provider returned an invalid or unsafe report."
             ) from exc
+        except LLMError as exc:
+            logger.warning(
+                "Evidence verification provider failed error_type=%s",
+                type(exc).__name__,
+            )
+            raise
 
         report = self._build_report(
             request.claims,

@@ -2,15 +2,15 @@ import asyncio
 from typing import Any
 
 import pytest
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from app.agents.errors import AgentOutputValidationError
 from app.agents.verification import VerificationAgent
 from app.evidence.models import (
     ClaimAssessment,
-    Evidence,
     VerificationAgentOutput,
     VerificationClaim,
+    VerificationEvidence,
     VerificationInput,
 )
 from app.llm.models import LLMMetadata, LLMResult
@@ -60,7 +60,7 @@ def input_with_evidence(
             )
         ],
         evidence=[
-            Evidence(
+            VerificationEvidence(
                 evidence_id="E001",
                 source_name="Exchange filing",
                 source_type="public_filing",
@@ -95,6 +95,34 @@ def test_verification_agent_returns_claim_level_structured_results() -> None:
     assert result.output.assessments[0].status == "supported"
     assert provider.calls[0]["output_schema"] is VerificationAgentOutput
     assert "untrusted data" in provider.calls[0]["system_prompt"]
+
+
+def test_verification_output_text_fields_are_bounded() -> None:
+    with pytest.raises(ValidationError):
+        VerificationAgentOutput(
+            summary="x" * 281,
+            assessments=[
+                ClaimAssessment(
+                    claim_id="C001",
+                    status="unverified",
+                    supporting_evidence_ids=[],
+                    contradicting_evidence_ids=[],
+                    explanation="No evidence.",
+                    confidence=0.1,
+                )
+            ],
+            warnings=[],
+        )
+
+    with pytest.raises(ValidationError):
+        ClaimAssessment(
+            claim_id="C001",
+            status="unverified",
+            supporting_evidence_ids=[],
+            contradicting_evidence_ids=[],
+            explanation="x" * 401,
+            confidence=0.1,
+        )
 
 
 def test_verification_agent_rejects_nonexistent_citation() -> None:

@@ -1,4 +1,3 @@
-import logging
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -11,8 +10,9 @@ from app.evidence.errors import (
     VerificationReportNotFoundError,
 )
 from app.evidence.models import Evidence, VerificationReport
+from app.logging_config import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class SQLiteEvidenceLedger:
@@ -124,12 +124,23 @@ class SQLiteEvidenceLedger:
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
-        connection = self._connect()
+        connection: sqlite3.Connection | None = None
         try:
+            connection = self._connect()
             with connection:
                 yield connection
+        except sqlite3.IntegrityError:
+            logger.warning("Evidence ledger constraint rejected a database operation.")
+            raise
+        except sqlite3.Error as exc:
+            logger.error(
+                "Evidence ledger database operation failed error_type=%s",
+                type(exc).__name__,
+            )
+            raise
         finally:
-            connection.close()
+            if connection is not None:
+                connection.close()
 
     def _initialize(self) -> None:
         with self._connection() as connection:

@@ -99,11 +99,29 @@ class VerificationClaim(BaseModel):
         return value
 
 
+class VerificationEvidence(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    evidence_id: str = Field(min_length=1)
+    source_name: str = Field(min_length=1)
+    source_type: str = Field(min_length=1)
+    source_url: AnyHttpUrl | None = None
+    publisher: str | None = None
+    title: str | None = None
+    document_date: date | None = None
+    published_at: datetime | None = None
+    retrieved_at: datetime | None = None
+    content: str = Field(min_length=1, max_length=100_000)
+    source_reliability: SourceReliability = "unknown"
+    reliability_reason: str | None = None
+    prompt_injection_flags: list[str] = Field(default_factory=list)
+
+
 class VerificationInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     claims: list[VerificationClaim] = Field(min_length=1, max_length=100)
-    evidence: list[Evidence] = Field(max_length=500)
+    evidence: list[VerificationEvidence] = Field(max_length=500)
 
     @model_validator(mode="after")
     def validate_claim_and_evidence_ids(self) -> "VerificationInput":
@@ -154,7 +172,7 @@ class ClaimAssessment(BaseModel):
     status: VerificationStatus
     supporting_evidence_ids: list[str]
     contradicting_evidence_ids: list[str]
-    explanation: str = Field(min_length=1)
+    explanation: str = Field(min_length=1, max_length=400)
     confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
 
     @field_validator("supporting_evidence_ids", "contradicting_evidence_ids")
@@ -206,7 +224,7 @@ class ClaimAssessment(BaseModel):
 class VerificationAgentOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    summary: str = Field(min_length=1)
+    summary: str = Field(min_length=1, max_length=280)
     assessments: list[ClaimAssessment] = Field(min_length=1, max_length=100)
     warnings: list[str]
 

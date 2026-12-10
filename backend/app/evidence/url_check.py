@@ -10,11 +10,14 @@ import httpx
 from pydantic import AnyHttpUrl, TypeAdapter
 
 from app.evidence.models import SourceAvailability
+from app.logging_config import get_logger
+from app.logging_utils import log_api_payload
 
 IP = IPv4Address | IPv6Address
 AddressResolver = Callable[[str, int], Awaitable[Sequence[IP]]]
 HTTPClientFactory = Callable[..., Any]
 _HTTP_URL_ADAPTER = TypeAdapter(AnyHttpUrl)
+logger = get_logger(__name__)
 
 
 async def _resolve_host_addresses(host: str, port: int) -> Sequence[IP]:
@@ -67,6 +70,7 @@ class SourceAvailabilityChecker:
         try:
             addresses = await self._resolver(host, port)
         except socket.gaierror:
+            logger.warning("Evidence source availability check failed reason=dns")
             return SourceAvailability(
                 status="unavailable",
                 checked_at=checked_at,
@@ -74,12 +78,18 @@ class SourceAvailabilityChecker:
             )
 
         if not addresses:
+            logger.warning(
+                "Evidence source availability check failed reason=no_addresses"
+            )
             return SourceAvailability(
                 status="unavailable",
                 checked_at=checked_at,
                 reason_code="dns_no_addresses",
             )
         if any(not address.is_global for address in addresses):
+            logger.warning(
+                "Evidence source availability check blocked reason=non_public_host"
+            )
             return SourceAvailability(
                 status="blocked",
                 checked_at=checked_at,
@@ -87,6 +97,11 @@ class SourceAvailabilityChecker:
             )
 
         try:
+            log_api_payload(
+                logger,
+                "Evidence source availability request",
+                {"method": "HEAD", "url": str(validated_url)},
+            )
             async with self._client_factory(
                 timeout=self._timeout_seconds,
                 follow_redirects=False,
@@ -97,12 +112,18 @@ class SourceAvailabilityChecker:
                     follow_redirects=False,
                 )
         except httpx.TimeoutException:
+            logger.warning(
+                "Evidence source availability check failed reason=timeout"
+            )
             return SourceAvailability(
                 status="unavailable",
                 checked_at=checked_at,
                 reason_code="request_timeout",
             )
         except httpx.RequestError:
+            logger.warning(
+                "Evidence source availability check failed reason=request_error"
+            )
             return SourceAvailability(
                 status="unavailable",
                 checked_at=checked_at,
@@ -110,6 +131,11 @@ class SourceAvailabilityChecker:
             )
 
         status_code = response.status_code
+        log_api_payload(
+            logger,
+            "Evidence source availability response",
+            {"status_code": status_code},
+        )
         if status_code < 400:
             status = "available"
             reason_code = "http_response"
@@ -119,6 +145,14 @@ class SourceAvailabilityChecker:
         else:
             status = "unavailable"
             reason_code = "http_error"
+        if status != "available":
+            logger.info(
+                "Evidence source availability check completed status=%s "
+                "reason=%s http_status=%d",
+                status,
+                reason_code,
+                status_code,
+            )
         return SourceAvailability(
             status=status,
             checked_at=checked_at,

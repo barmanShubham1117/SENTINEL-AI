@@ -22,6 +22,7 @@ build/
 # Local data and logs
 *.db
 *.log
+/backend/logs/
 
 # Operating system files
 .DS_Store

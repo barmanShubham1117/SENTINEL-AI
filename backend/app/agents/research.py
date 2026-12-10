@@ -5,9 +5,12 @@ from pydantic import BaseModel
 
 from app.agents.base import AgentResult, BaseAgent
 from app.agents.errors import AgentOutputValidationError
+from app.evidence.context import compact_evidence_content
+from app.logging_config import get_logger
 from app.schemas.research import ResearchAgentInput, ResearchOutputBase
 
 ResearchOutputT = TypeVar("ResearchOutputT", bound=ResearchOutputBase)
+logger = get_logger(__name__)
 
 _COMMON_SYSTEM_RULES = """\
 Use only the supplied evidence and prior research; do not retrieve outside sources.
@@ -22,7 +25,12 @@ interpretations, assumptions, and hypotheses with the required kind field. Every
 non-unknown statement must cite one or more exact evidence IDs from the packet.
 Use kind "unknown" for a summary that cannot be supported, and list material
 information gaps under unknowns. Cite only supplied IDs; the application checks
-that every cited ID exists. Do not include URLs or create evidence records."""
+that every cited ID exists. Do not include URLs or create evidence records.
+
+Some structured evidence is compacted; omitted fields or bars are unavailable
+and must not be used to support a claim. Keep the summary and each statement
+concise (under 45 words), include at most three statements per output section,
+and prioritize material, evidence-backed findings over repetition."""
 
 
 def build_research_system_prompt(specialized_instructions: str) -> str:
@@ -41,13 +49,30 @@ class ResearchAgent(BaseAgent[ResearchAgentInput, ResearchOutputT], Generic[Rese
         self,
         agent_input: ResearchAgentInput | Mapping[str, object],
     ) -> AgentResult[ResearchOutputT]:
-        result = await super().run(agent_input)
         input_payload = (
             agent_input.model_dump(mode="python")
             if isinstance(agent_input, BaseModel)
             else agent_input
         )
         validated_input = ResearchAgentInput.model_validate(input_payload)
+        compacted_evidence = [
+            item.model_copy(
+                update={"content": compact_evidence_content(item)}
+            )
+            for item in validated_input.evidence
+        ]
+        compacted_input = validated_input.model_copy(
+            update={"evidence": compacted_evidence}
+        )
+        logger.info(
+            "Prepared research agent input agent=%s evidence_count=%d "
+            "content_chars_before=%d content_chars_after=%d",
+            type(self).__name__,
+            len(validated_input.evidence),
+            sum(len(item.content) for item in validated_input.evidence),
+            sum(len(item.content) for item in compacted_evidence),
+        )
+        result = await super().run(compacted_input)
 
         evidence_status = {
             item.evidence_id: item.verification_status

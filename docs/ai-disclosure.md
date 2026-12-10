@@ -9,23 +9,23 @@ or attribute a specific model.
 
 ## Runtime model use
 
-The backend has a provider abstraction with implementations selected by
-`LLM_PROVIDER`:
+The backend uses Groq as the primary LLM provider when `LLM_API_KEY` is
+configured. Provider errors or invalid structured output trigger a local
+Ollama fallback using `LLM_OLLAMA_MODEL` (default `qwen4:latest`). Without a
+Groq key, the local fallback is used directly. Ollama must be installed with
+the selected model and running on the configured endpoint.
 
-- `openai` uses the OpenAI API.
-- `openai_compatible` uses a configured OpenAI-compatible base URL.
+`LLM_MODEL`, `LLM_API_KEY`, and `LLM_BASE_URL` configure Groq. The Ollama model,
+endpoint, timeout, and context length are configurable with
+`LLM_OLLAMA_MODEL`, `LLM_OLLAMA_URL`, `LLM_OLLAMA_TIMEOUT_SECONDS`, and
+`LLM_OLLAMA_CONTEXT_LENGTH`. The default context length is 8192; operators
+should account for local hardware memory when choosing a value. The repository
+includes model defaults, but no API credential is committed.
 
-`LLM_MODEL`, `LLM_API_KEY`, and, for compatible services, `LLM_BASE_URL` are
-provided by the operator at runtime. No specific runtime model or API
-credential is committed in the repository. Compatible services must support
-the structured JSON Schema response format required by the adapter; ordinary
-chat compatibility alone is insufficient.
-
-The runtime model used for a particular deployment is therefore
-operator-configured and should be disclosed by that operator alongside the
-demo. No live LLM-backed research run was performed during this implementation
-and documentation pass. Automated orchestration and agent tests use mocked
-providers.
+The models used for a particular deployment should be disclosed by that
+operator alongside the demo. No live LLM-backed research run was performed
+during this implementation and documentation pass. Automated orchestration
+and agent tests use mocked providers.
 
 ## Human review
 

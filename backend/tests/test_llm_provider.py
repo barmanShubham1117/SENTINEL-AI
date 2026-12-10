@@ -14,6 +14,7 @@ from app.llm.errors import (
     LLMProviderError,
     LLMQuotaExceededError,
 )
+from app.llm.providers.failover import FailoverProvider
 from app.llm.providers.factory import create_llm_provider
 from app.llm.providers.openai import OpenAIProvider
 
@@ -285,6 +286,13 @@ def test_provider_configuration_is_loaded_from_environment(monkeypatch) -> None:
     monkeypatch.setenv("LLM_MODEL", "hosted-model")
     monkeypatch.setenv("LLM_API_KEY", "mock-not-a-real-key")
     monkeypatch.setenv("LLM_BASE_URL", "https://provider.example.test/v1")
+    monkeypatch.setenv("LLM_OLLAMA_MODEL", "qwen4:latest")
+    monkeypatch.setenv(
+        "LLM_OLLAMA_URL",
+        "http://localhost:11434/api/chat",
+    )
+    monkeypatch.setenv("LLM_OLLAMA_TIMEOUT_SECONDS", "90")
+    monkeypatch.setenv("LLM_OLLAMA_CONTEXT_LENGTH", "6144")
     monkeypatch.setenv("LLM_TIMEOUT_SECONDS", "12")
     monkeypatch.setenv("LLM_MAX_RETRIES", "4")
     monkeypatch.setenv("LLM_MAX_OUTPUT_TOKENS", "600")
@@ -296,20 +304,28 @@ def test_provider_configuration_is_loaded_from_environment(monkeypatch) -> None:
     assert config.api_key is not None
     assert config.api_key.get_secret_value() == "mock-not-a-real-key"
     assert str(config.base_url) == "https://provider.example.test/v1"
+    assert config.ollama_model == "qwen4:latest"
+    assert str(config.ollama_url) == "http://localhost:11434/api/chat"
+    assert config.ollama_timeout_seconds == 90
+    assert config.ollama_context_length == 6144
     assert config.timeout_seconds == 12
     assert config.max_retries == 4
     assert config.max_output_tokens == 600
 
 
-def test_provider_factory_accepts_openai_compatible_configuration() -> None:
+def test_ollama_context_length_defaults_to_8192() -> None:
+    assert settings().ollama_context_length == 8192
+
+
+def test_provider_factory_creates_groq_with_ollama_fallback() -> None:
     provider = create_llm_provider(
         settings(
-            provider="openai_compatible",
-            base_url="https://provider.example.test/v1",
+            provider="groq",
+            base_url="https://api.groq.com/openai/v1",
         )
     )
 
-    assert isinstance(provider, OpenAIProvider)
+    assert isinstance(provider, FailoverProvider)
 
 
 def test_missing_api_key_and_compatible_base_url_fail_at_configuration_time() -> None:

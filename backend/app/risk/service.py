@@ -1,4 +1,3 @@
-import logging
 from datetime import datetime, timezone
 
 from app.risk.engine import RiskEngine
@@ -19,8 +18,9 @@ from app.risk.models import (
     StressScenario,
 )
 from app.risk.store import SQLitePaperPortfolioStore
+from app.logging_config import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 class PaperPortfolioService:
@@ -44,7 +44,9 @@ class PaperPortfolioService:
             updated_at=now,
         )
         self._risk_engine.validate_portfolio(portfolio)
-        return self._store.create(portfolio)
+        saved = self._store.create(portfolio)
+        logger.info("Created paper portfolio id=%s", saved.portfolio_id)
+        return saved
 
     def get(self, portfolio_id: str = "default") -> PaperPortfolio:
         normalized_id = portfolio_id.strip()
@@ -70,7 +72,13 @@ class PaperPortfolioService:
         )
         updated = PaperPortfolio.model_validate(updated_data)
         self._risk_engine.analyze_portfolio(updated)
-        return self._store.update(updated)
+        saved = self._store.update(updated)
+        logger.info(
+            "Recorded portfolio history portfolio_id=%s observations_added=%d",
+            saved.portfolio_id,
+            len(request.observations),
+        )
+        return saved
 
     def update_position(
         self,
@@ -159,7 +167,15 @@ class PaperPortfolioService:
         scenarios: list[StressScenario] | None = None,
     ) -> PortfolioRiskReport:
         portfolio = self.get(portfolio_id)
-        return self._risk_engine.analyze_portfolio(portfolio, scenarios or [])
+        report = self._risk_engine.analyze_portfolio(portfolio, scenarios or [])
+        logger.info(
+            "Analyzed paper portfolio id=%s positions=%d scenarios=%d violations=%d",
+            portfolio.portfolio_id,
+            len(portfolio.positions),
+            len(scenarios or []),
+            len(report.limit_violations),
+        )
+        return report
 
     def propose_position_size(
         self,

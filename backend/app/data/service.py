@@ -21,6 +21,9 @@ from app.data.schemas import (
     OHLCVBar,
     QuoteResponse,
 )
+from app.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 HistoryPeriod = Literal[
     "1d", "5d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "ytd", "max"
@@ -44,6 +47,11 @@ class MarketDataService:
         try:
             info = self._provider.fetch_company_info(symbol)
         except MarketDataProviderError as exc:
+            logger.warning(
+                "Company metadata unavailable ticker=%s error_type=%s",
+                symbol,
+                type(exc).__name__,
+            )
             info = {}
             company_warning = f"Company information is unavailable: {exc}"
         else:
@@ -82,7 +90,7 @@ class MarketDataService:
             warnings=warnings,
         )
 
-        return QuoteResponse(
+        result = QuoteResponse(
             symbol=symbol,
             company=company,
             price=latest.close,
@@ -93,6 +101,13 @@ class MarketDataService:
             market_timestamp=latest.timestamp,
             data_quality=data_quality,
         )
+        logger.info(
+            "Loaded market quote ticker=%s source=%s warnings=%d",
+            symbol,
+            self._provider.source,
+            len(data_quality.warnings),
+        )
+        return result
 
     def get_history(
         self,
@@ -107,7 +122,7 @@ class MarketDataService:
             period=period,
             interval=interval,
         )
-        return HistoryResponse(
+        result = HistoryResponse(
             symbol=symbol,
             period=period,
             interval=interval,
@@ -117,6 +132,14 @@ class MarketDataService:
             market_timestamp=bars[-1].timestamp,
             data_quality=data_quality,
         )
+        logger.info(
+            "Loaded market history ticker=%s period=%s interval=%s bars=%d",
+            symbol,
+            period,
+            interval,
+            len(bars),
+        )
+        return result
 
     def _load_bars(
         self,
@@ -131,9 +154,19 @@ class MarketDataService:
                 period=period,
                 interval=interval,
             )
-        except MarketDataProviderError:
+        except MarketDataProviderError as exc:
+            logger.warning(
+                "Market data provider failed ticker=%s error_type=%s",
+                symbol,
+                type(exc).__name__,
+            )
             raise
         except Exception as exc:
+            logger.error(
+                "Unexpected market data failure ticker=%s error_type=%s",
+                symbol,
+                type(exc).__name__,
+            )
             raise MarketDataProviderError(
                 f"The configured market data provider failed for {symbol}."
             ) from exc

@@ -128,11 +128,10 @@ include provider source, retrieval timestamp, market timestamp, and data
 quality details.
 
 The LLM interface is defined in `backend/app/llm/providers/base.py`. The
-implemented provider factory supports `openai` and `openai_compatible`; both
-use structured JSON Schema output validated by Pydantic. An endpoint being
-OpenAI-compatible does not guarantee its support for the strict response
-format used here. Provider/model selection and keys are backend environment
-configuration.
+provider factory uses Groq as the primary provider and falls back to Ollama
+when Groq fails or returns invalid structured output. Both paths validate
+structured JSON Schema output with Pydantic. Provider/model selection and keys
+are backend environment configuration.
 
 ## Research vs. risk scope
 
